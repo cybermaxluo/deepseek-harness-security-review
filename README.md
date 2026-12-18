@@ -2,11 +2,11 @@
 
 [中文](README.md) | [English](README.en.md)
 
-我在写自己的[《DeepSeek Harness 架构学习文档》](https://cybermaxluo.github.io/deepseek-harness-course/)时发现了这些问题。第 6 章要讲 `workspace-write` 沙箱的边界，我去读了 `seatbeltProfileArgs()`，并在一个临时 `DSH_HOME` 里照它的规则试了一遍。写 `$DSH_HOME` 被拒了；可同一个进程还是能读 `$DSH_HOME/.credentials.yaml`，也能连 `127.0.0.1`。
+我在写[《DeepSeek Harness 架构学习文档》](https://cybermaxluo.github.io/deepseek-harness-course/)时，注意到 `workspace-write` 沙箱只限制了文件写入，读取和本地网络并不在这条限制里。顺着这一点继续看权限和认证代码，我在几个临时环境里做了验证，找到了五处安全边界问题。
 
-再往后看认证代码，我才发现这份 `.credentials.yaml` 里还有 `client-connection/browser-session` 的 32 字节 HMAC 密钥。用这个密钥给一份带随机 nonce 的 `v1` Cookie 签名，DSH 会把它当成一次新的浏览器登录，有了它就能调用 Owner-only 的只读 RPC。不带 Cookie 或带错误签名时，服务端返回 401；伪造的 Cookie 返回 200。
+这个仓库是那次复核留下的材料：五条路径的复现、原始输出、终端和浏览器窗口截图，以及我后来写的 v6 修复补丁。其中一条可以从凭据文件里的密钥走到 Owner-only 的只读 RPC，另外几条分别落在审批、生命周期和授权撤销上。
 
-仓库里放着这次复核的全套材料：五条路径的复现脚本、原始输出、终端和浏览器窗口截图，以及我后来写的 v6 修复补丁。文中的严重级别沿用课程风险表的建议分级，不是厂商的正式结论。
+文中的严重级别沿用课程风险表的建议分级，不是厂商的正式结论。
 
 官方讨论帖：[DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)（2026-12-18，General）。
 

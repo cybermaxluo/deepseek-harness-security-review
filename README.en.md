@@ -2,11 +2,11 @@
 
 [中文](README.md) | [English](README.en.md)
 
-I found these issues while writing my own [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/). Chapter 6 covers the `workspace-write` sandbox, so I read `seatbeltProfileArgs()` and tried the same rule against a disposable `DSH_HOME`: writes to `$DSH_HOME` were denied, but `.credentials.yaml` was still readable and `127.0.0.1` was reachable.
+I noticed the gap while writing my own [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/): the `workspace-write` sandbox limits file writes, but leaves file reads and local networking open. Following that lead through the permission and auth code, then testing it in a few disposable environments, turned up five boundary issues.
 
-`browser-auth.ts` then led me to the 32-byte HMAC key. With that key and a random nonce I signed a `v1` cookie that had never been issued before. DSH accepted it as a new owner login. No cookie and a bad signature both returned 401; this cookie returned 200. That completed a path from a confined sandbox to an owner-only read RPC.
+This repository collects the material from that review: reproductions for all five paths, raw output, terminal and browser screenshots, and the v6 patch set I later wrote. One path goes from a key in the credential file to an owner-only read RPC; the others concern approval, lifecycle and revocation.
 
-This repository collects all five findings, the raw output, terminal and browser screenshots, and the v6 patch set I wrote for the same baseline. Severity values follow the suggested levels in the course's risk table; they are not official ratings.
+Severity values follow the suggested levels in the course's risk table; they are not official ratings.
 
 Official discussion: [DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987) (2026-12-18, General).
 

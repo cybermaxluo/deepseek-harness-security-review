@@ -6,6 +6,8 @@
 
 这里记录了这次复核的五条风险路径、可重复的 PoC、真实终端与浏览器窗口截图，以及针对同一基线的 v6 修复补丁。五条路径的严重度是课程风险表中的建议分级，不是厂商的正式评级。
 
+官方沟通帖：[DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)（2026-12-18，General）。
+
 ## 五个问题
 
 | 编号 | 问题 | 原始验证 |

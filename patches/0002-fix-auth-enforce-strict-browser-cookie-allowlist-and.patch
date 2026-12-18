@@ -1,0 +1,571 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Max <186616@gmail.com>
+Date: Thu, 17 Dec 2026 21:38:07 +0800
+Subject: [PATCH v6 2/5] fix(auth): enforce strict browser-cookie allowlist and
+ ephemeral signing secret by default
+
+---
+diff --git a/docs/config-catalog.md b/docs/config-catalog.md
+index 1e8067b9..02f4a4bd 100644
+--- a/docs/config-catalog.md
++++ b/docs/config-catalog.md
+@@ -2543,6 +2543,8 @@ export interface Config {
+   logoutRealm?: string
+   /** Time to wait for graceful mux closure after Token commits a device revocation. */
+   logoutCloseTimeoutMs?: number
++  /** Persist the browser-session signing key in the credential store; defaults to false (ephemeral). */
++  persistentSecret?: boolean
+ }
+ ```
+ <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-authentication-token -->
+diff --git a/docs/config-catalog.zh.md b/docs/config-catalog.zh.md
+index 0b5648a1..9203fbb0 100644
+--- a/docs/config-catalog.zh.md
++++ b/docs/config-catalog.zh.md
+@@ -2545,6 +2545,8 @@ export interface Config {
+   logoutRealm?: string
+   /** Time to wait for graceful mux closure after Token commits a device revocation. */
+   logoutCloseTimeoutMs?: number
++  /** Persist the browser-session signing key in the credential store; defaults to false (ephemeral). */
++  persistentSecret?: boolean
+ }
+ ```
+ <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-authentication-token -->
+diff --git a/packages/host/authentication-token/README.i18n.yaml b/packages/host/authentication-token/README.i18n.yaml
+index d763809a..af874093 100644
+--- a/packages/host/authentication-token/README.i18n.yaml
++++ b/packages/host/authentication-token/README.i18n.yaml
+@@ -15,11 +15,11 @@
+   en: d6b16c6ee63096f7
+   zh: 796673cbda8f8324
+ /deepseek-ai-dsh-host-authentication-token/use-this-package:
+-  en: 8bde8aabffc4ac47
+-  zh: 6e9e27a9b3abd26d
++  en: c08425363c17b272
++  zh: c7778a5644f0233e
+ /deepseek-ai-dsh-host-authentication-token/browser-logouts:
+-  en: 04848579f79583a4
+-  zh: 6f59ae9d2efa012d
++  en: 14fc33e3a44c9f57
++  zh: 3e159d139ac679b5
+ /deepseek-ai-dsh-host-authentication-token/understand-the-implementation:
+   en: 4edef67d42578c68
+   zh: bcd381391d37df0f
+diff --git a/packages/host/authentication-token/README.md b/packages/host/authentication-token/README.md
+index e396eed5..8621c747 100644
+--- a/packages/host/authentication-token/README.md
++++ b/packages/host/authentication-token/README.md
+@@ -47,7 +47,7 @@ Token registers the original login time with Device Hub from the signed Cookie.
+ 
+ `/connect` declares anonymous route admission: Connection checks the source, then the handler verifies the launch token, creates an API Peer, and signs its ID in a v2 Cookie. A valid v2 Cookie authenticates pages and API requests through the same Provider. The Peer's principal and RemoteAccess determine permissions; there is no page/API purpose level. Token permits one `/api/remote.mux` Socket per API Peer: duplicate attachment returns 409 without revoking the first connection. Closing that Socket revokes the credential synchronously, then disposes the Peer; later requests using that Cookie are refused. Other upgrade routes, including Inspector CDP, neither claim the Peer nor revoke it on closure.
+ 
+-The signing secret remains the `client-connection/browser-session` grant record in Credentials. Cookie names, signed audiences, expiry validation, and the listener-controlled `Secure` attribute follow the existing protocol. Reloading retains this root application's launch token and still-valid Cookies and creates new Peer scopes on demand. Token activation failure may leave the application running without this verifier; it does not permit unauthenticated access to protected routes. Desktop can mount this Provider alongside its private-credential Provider.
++By default the root application keeps a temporary signing key in memory. Restarting the process requires a new sign-in. Set `persistentSecret: true` to reuse or create the `client-connection/browser-session` grant in Credentials. The default leaves an existing record untouched and does not use it. Cookie names, signed audiences, expiry validation, and the listener-controlled `Secure` attribute follow the existing protocol. Reloading retains this root application's launch token and still-valid Cookies and creates new Peer scopes on demand. Token activation failure may leave the application running without this verifier; it does not permit unauthenticated access to protected routes. Desktop can mount this Provider alongside its private-credential Provider.
+ 
+ -----
+ 
+@@ -58,7 +58,7 @@ For a device logout, Token revokes every browser credential it has associated wi
+ 
+ Token uses a private fingerprint of the signed authority and nonce so renewed Cookies and reconnecting tabs refer to the same credential. When Device Hub identifies the login’s Peer, Token records its device ID and retains the association across disconnects. Cookie admission carries the last known device ID. When Device Hub reloads, Token supplies the same history for each live Peer while the browser confirms its current profile. Active WebSockets stay open. Natural Cookie expiry affects admission of new requests.
+ 
+-Token verifies and renews existing v1 browser Cookies with the original signing key, including Cookies issued without a nonce. Device revocations are stored separately. When the credential is revoked, the Cookie alone cannot open protected routes. If Token cannot confirm revocations, it reports temporary unavailability. The next sign-in or device logout request retries the credential store. If Token finds an invalid record during activation, it reports the record key and fails to load. Restore a compatible record and reload Token. The `/connect` v2 API credential keeps its own Peer lifecycle.
++Token verifies a v1 browser Cookie against the active key and checks its fingerprint against the login ledger before renewal. An unregistered Cookie requires a new sign-in, even with a persistent key. Device revocations are stored separately. When the credential is revoked, the Cookie alone cannot open protected routes. If Token cannot confirm revocations, it reports temporary unavailability. The next sign-in or device logout request retries the credential store. If Token finds an invalid record during activation, it reports the record key and fails to load. Restore a compatible record and reload Token. The `/connect` v2 API credential keeps its own Peer lifecycle.
+ 
+ <a id="understand-the-implementation"></a>
+ ## Understand the implementation
+diff --git a/packages/host/authentication-token/README.zh.md b/packages/host/authentication-token/README.zh.md
+index c72bcf58..83d3dd26 100644
+--- a/packages/host/authentication-token/README.zh.md
++++ b/packages/host/authentication-token/README.zh.md
+@@ -47,7 +47,7 @@ Token 从签名 Cookie 读取原始登录时间并登记到 Device Hub。续期
+ 
+ `/connect` 声明匿名路由准入：Connection 检查来源，handler 随后验证启动 Token、创建 API Peer，并在 v2 Cookie 中签入其 ID。有效 v2 Cookie 通过同一 Provider 认证页面与 API 请求。Peer 的 principal 与 RemoteAccess 决定权限，不区分页面/API purpose 等级。Token 限制每个 API Peer 只有一条 `/api/remote.mux` Socket；重复关联返回409，不撤销首条连接。该 Socket 关闭时先同步撤销凭据，再释放 Peer；后续使用该 Cookie 的请求被拒绝。其他升级路由（包括 Inspector CDP）不认领该 Peer，也不在关闭时撤销它。
+ 
+-签名密钥仍使用 Credentials 的 `client-connection/browser-session` grant 记录。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，并按需创建新的 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 可以同时挂载本 Provider 与私有凭据 Provider。
++默认情况下，根应用在内存中保留临时签名密钥，进程重启后需要重新登录。设置 `persistentSecret: true` 后，插件会复用或创建 Credentials 中的 `client-connection/browser-session` grant 记录。默认模式保留已有记录，不使用其中的密钥。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，并按需创建新的 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 可以同时挂载本 Provider 与私有凭据 Provider。
+ 
+ -----
+ 
+@@ -58,7 +58,7 @@ Token 从签名 Cookie 读取原始登录时间并登记到 Device Hub。续期
+ 
+ Token 使用从已签名的 authority 和 nonce 派生的私有指纹，同一凭据续期、标签页重连后仍可识别。Device Hub 识别出登录 Peer 所属的设备后，Token 记录其设备 ID，并在断线后保留该关联。Cookie 准入结果携带上次记录的设备 ID。Device Hub 重载时，Token 为每个活跃 Peer 重新登记这份登录历史，浏览器再确认当前配置标识。已有 WebSocket 继续工作。Cookie 自然到期影响新请求的准入。
+ 
+-Token 使用原签名密钥验证已有的浏览器 v1 Cookie 并为其续期，包括签发时没有 nonce 的 Cookie。设备退登的撤销决定单独存储。凭据撤销后，仅携带该 Cookie 的请求无法访问受保护路由。暂时无法确认撤销状态时，Token 返回服务暂不可用。下一次登录或设备退登请求会重试读取凭据存储。Token 在启用时发现无效记录，会报告记录的键并停止加载。请恢复格式兼容的记录，再重新加载 Token。`/connect` 的 v2 API 凭据沿用独立的 Peer 生命周期。
++Token 使用当前密钥验证浏览器 v1 Cookie，续期前还会检查登录登记中的指纹。即使密钥持久化，未登记的 Cookie 也需要重新登录。设备退登的撤销决定单独存储。凭据撤销后，仅携带该 Cookie 的请求无法访问受保护路由。暂时无法确认撤销状态时，Token 返回服务暂不可用。下一次登录或设备退登请求会重试读取凭据存储。Token 在启用时发现无效记录，会报告记录的键并停止加载。请恢复格式兼容的记录，再重新加载 Token。`/connect` 的 v2 API 凭据沿用独立的 Peer 生命周期。
+ 
+ <a id="understand-the-implementation"></a>
+ ## 实现说明
+diff --git a/packages/host/authentication-token/src/browser-auth.ts b/packages/host/authentication-token/src/browser-auth.ts
+index 08babeab..60e3c400 100644
+--- a/packages/host/authentication-token/src/browser-auth.ts
++++ b/packages/host/authentication-token/src/browser-auth.ts
+@@ -33,6 +33,7 @@ const BROWSER_NONCE_BYTES = 16
+ const STORED_SECRET_VERSION = 1
+ const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/
+ const PROCESS_LAUNCH_TOKENS = new WeakMap<object, string>()
++const PROCESS_SIGNING_SECRETS = new WeakMap<object, Buffer>()
+ 
+ interface StoredSecretPayload {
+   readonly version: typeof STORED_SECRET_VERSION
+@@ -305,7 +306,32 @@ function decodeCookie(value: string, secret: Buffer): CookiePayload | undefined
+   return { version: 2, ...payload, id: decoded.id as PeerId }
+ }
+ 
+-async function initializeSecret(credentials: CredentialProvider): Promise<Buffer> {
++/** Options controlling whether {@link BrowserAuth.create} persists its signing secret. */
++export interface BrowserAuthCreateOptions {
++  /**
++   * Persist the HMAC signing key in the credential store across restarts.
++   * Defaults to `false` (ephemeral in-memory secret) so plaintext files under
++   * `$DSH_HOME` cannot be used to forge session cookies offline.
++   */
++  persistentSecret?: boolean
++}
++
++function processSigningSecret(owner: object): Buffer {
++  const existing = PROCESS_SIGNING_SECRETS.get(owner)
++  if (existing !== undefined) return existing
++  const created = randomBytes(SECRET_BYTES)
++  PROCESS_SIGNING_SECRETS.set(owner, created)
++  return created
++}
++
++async function initializeSecret(
++  processOwner: object,
++  credentials: CredentialProvider,
++  persistentSecret: boolean,
++): Promise<Buffer> {
++  if (!persistentSecret) {
++    return processSigningSecret(processOwner)
++  }
+   const generated: StoredSecretPayload = {
+     version: STORED_SECRET_VERSION,
+     secret: encodeBase64Url(randomBytes(SECRET_BYTES)),
+@@ -325,9 +351,9 @@ async function initializeSecret(credentials: CredentialProvider): Promise<Buffer
+ }
+ 
+ /**
+- * Process launch-token exchange and persistent signed-cookie verification.
+- * The Token plugin loads the credential provider's signing secret during activation
+- * and retains it for synchronous request authentication.
++ * Process launch-token exchange and signed-cookie verification. The Token
++ * plugin retains the root application's temporary key or an explicitly
++ * persisted key for synchronous request authentication.
+  */
+ export class BrowserAuth {
+   private readonly launchToken: string
+@@ -349,19 +375,21 @@ export class BrowserAuth {
+   }
+ 
+   /**
+-   * Initialize browser authentication and create its durable signing secret
+-   * when this Harness home has none.
++   * Initialize browser authentication using an ephemeral in-memory signing secret
++   * by default, or a durable signing secret when `options.persistentSecret` is true.
+    * @param processOwner - root application context retaining one token across Token plugin reloads.
+    * @param credentials - persistent credential provider for the Web profile.
+    * @param maxAgeDays - positive absolute browser-cookie lifetime in days.
++   * @param options - secret persistence options.
+    * @returns initialized authentication owner with the process owner's launch token.
+    */
+   static async create(
+     processOwner: object,
+     credentials: CredentialProvider,
+     maxAgeDays: number,
++    options?: BrowserAuthCreateOptions,
+   ): Promise<BrowserAuth> {
+-    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays)
++    return new BrowserAuth(processOwner, await initializeSecret(processOwner, credentials, options?.persistentSecret === true), maxAgeDays)
+   }
+ 
+   /**
+diff --git a/packages/host/authentication-token/src/index.ts b/packages/host/authentication-token/src/index.ts
+index 26e16e24..e6d0f123 100644
+--- a/packages/host/authentication-token/src/index.ts
++++ b/packages/host/authentication-token/src/index.ts
+@@ -27,9 +27,11 @@ export interface Config {
+   logoutRealm?: string
+   /** Time to wait for graceful mux closure after Token commits a device revocation. */
+   logoutCloseTimeoutMs?: number
++  /** Persist the browser-session signing key in the credential store; defaults to false (ephemeral). */
++  persistentSecret?: boolean
+ }
+ 
+-type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs'>>
++type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs' | 'persistentSecret'>>
+ 
+ /** Validate Cookie lifetime, logout policy and transport deadlines. */
+ export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
+@@ -37,6 +39,7 @@ export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
+   browserLogout: z.union(['none', 'revoke']).default('revoke'),
+   logoutRealm: z.string().min(1),
+   logoutCloseTimeoutMs: z.natural().min(1).max(2_147_483_647).default(3000),
++  persistentSecret: z.boolean().default(false),
+ })
+ 
+ /**
+@@ -46,7 +49,9 @@ export const Config: z<Partial<Config>, ResolvedConfig> = z.object({
+  */
+ export async function apply(ctx: Context, config: Config): Promise<void> {
+   const resolved = Config(config)
+-  const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, resolved.cookieMaxAgeDays)
++  const auth = await BrowserAuth.create(ctx[Context.root], ctx.credentials, resolved.cookieMaxAgeDays, {
++    persistentSecret: resolved.persistentSecret,
++  })
+   const apiPeers = new Map<PeerScope['id'], PeerScope>()
+   const peers = new TokenLoginPeers(ctx, resolved.logoutCloseTimeoutMs)
+   const directory = (): string => {
+diff --git a/packages/host/authentication-token/src/login-management.ts b/packages/host/authentication-token/src/login-management.ts
+index 30811b13..9a22c83b 100644
+--- a/packages/host/authentication-token/src/login-management.ts
++++ b/packages/host/authentication-token/src/login-management.ts
+@@ -26,14 +26,19 @@ export class TokenLogins implements BrowserLoginLedger {
+    */
+   constructor(private readonly store: LoginStore, private readonly options: TokenLoginOptions) {}
+ 
++  private available(): boolean {
++    return !this.closed && this.store.available()
++  }
++
+   admit(credential: BrowserSessionCredential): BrowserLoginAdmission {
+-    if (this.closed || !this.store.available()) return { state: 'unavailable' }
++    if (!this.available()) return { state: 'unavailable' }
+     this.pruneExpired(Date.now())
+     const { fingerprint } = credential
+     const saved = this.store.get(fingerprint)
+     if (saved?.revoked) return { state: 'revoked' }
+     const prior = this.observed.get(fingerprint)
+-    const deviceId = prior?.deviceId ?? (saved ? brandString<DeviceId>(saved.deviceId) : credential.deviceId)
++    const deviceId = prior?.deviceId ?? (saved ? brandString<DeviceId>(saved.deviceId) : undefined)
++    if (deviceId === undefined) return { state: 'revoked' }
+     if (this.revoking.has(deviceId)) return { state: 'unavailable' }
+     const expiresAt = Math.max(credential.expiresAt, prior?.expiresAt ?? 0, saved?.expiresAt ?? 0)
+     if (!prior || prior.expiresAt !== expiresAt) {
+@@ -54,15 +59,33 @@ export class TokenLogins implements BrowserLoginLedger {
+   }
+ 
+   async issue(credential: BrowserSessionCredential): Promise<BrowserLoginAdmission> {
+-    const current = this.admit(credential)
+-    if (current.state !== 'allowed') return current
++    if (!this.available()) return { state: 'unavailable' }
++    this.pruneExpired(Date.now())
++    const { fingerprint } = credential
++    const saved = this.store.get(fingerprint)
++    if (saved?.revoked) return { state: 'revoked' }
++    const prior = this.observed.get(fingerprint)
++    const deviceId = prior?.deviceId ?? (saved ? brandString<DeviceId>(saved.deviceId) : credential.deviceId)
++    if (this.revoking.has(deviceId)) return { state: 'unavailable' }
+     // A longer-lived sibling Cookie must stay revoked even if its device inventory write is delayed.
+     try { await this.store.ensureLifetime(credential.expiresAt - credential.issuedAt) } catch {
+       this.options.onDiagnostic('TOKEN_LOGIN_LIFETIME_UNAVAILABLE')
+       return { state: 'unavailable' }
+     }
++    if (!this.available()) return { state: 'unavailable' }
++    const refreshed = this.store.get(fingerprint)
++    if (refreshed?.revoked) return { state: 'revoked' }
++    const latestPrior = this.observed.get(fingerprint)
++    const resolvedDeviceId = latestPrior?.deviceId ?? (refreshed ? brandString<DeviceId>(refreshed.deviceId) : deviceId)
++    if (this.revoking.has(resolvedDeviceId)) return { state: 'unavailable' }
++    const expiresAt = Math.max(credential.expiresAt, latestPrior?.expiresAt ?? 0, refreshed?.expiresAt ?? 0)
++    this.observed.set(fingerprint, { deviceId: resolvedDeviceId, expiresAt })
++    this.nextExpiry = Math.min(this.nextExpiry, expiresAt)
++    this.save(fingerprint)
++    await Promise.all(this.writes)
++    const admitted = this.admit(credential)
+     await Promise.all(this.writes)
+-    return this.admit(credential)
++    return admitted
+   }
+ 
+   /** Associate a verified credential with the device recognized for its authenticated Peer.
+diff --git a/packages/host/authentication-token/tests/browser-auth.host.spec.ts b/packages/host/authentication-token/tests/browser-auth.host.spec.ts
+index 653897e7..78ffedc4 100644
+--- a/packages/host/authentication-token/tests/browser-auth.host.spec.ts
++++ b/packages/host/authentication-token/tests/browser-auth.host.spec.ts
+@@ -61,8 +61,9 @@ function createAuth(
+   store: RecordCredentials,
+   maxAgeDays = 30,
+   processOwner: object = {},
++  persistentSecret = true,
+ ): Promise<BrowserAuth> {
+-  return BrowserAuth.create(processOwner, credentials(store), maxAgeDays)
++  return BrowserAuth.create(processOwner, credentials(store), maxAgeDays, { persistentSecret })
+ }
+ 
+ function request(url: string, authority = '127.0.0.1:3080', init?: {
+@@ -208,9 +209,9 @@ describe('browser login admission', () => {
+     })
+     const logins = ledger()
+     const open = vi.fn<(realm: string) => Promise<BrowserLoginLedger>>().mockResolvedValue(logins)
+-    const auth = await BrowserAuth.create({}, store, 30)
++    const auth = await BrowserAuth.create({}, store, 30, { persistentSecret: true })
+     await auth.manageLogins(open)
+-    const restarted = await BrowserAuth.create({}, store, 30)
++    const restarted = await BrowserAuth.create({}, store, 30, { persistentSecret: true })
+     await restarted.manageLogins(open)
+     expect(store.record).toBe(key)
+     expect(open.mock.calls[1]).toEqual(open.mock.calls[0])
+@@ -235,6 +236,19 @@ describe('browser login admission', () => {
+     }
+   })
+ 
++  it('uses an ephemeral in-memory signing secret by default without writing to credentials', async () => {
++    const store = new RecordCredentials()
++    const owner = {}
++    const first = await BrowserAuth.create(owner, store, 30)
++    expect(store.record).toBeUndefined()
++    expect(store.modifies).toBe(0)
++    const cookie = await exchangeCookie(first)
++    const reloaded = await BrowserAuth.create(owner, store, 30)
++    expect(reloaded.authenticateBrowser(request('/', authority, { cookie }), false)).toBeDefined()
++    const freshProcess = await BrowserAuth.create({}, store, 30)
++    expect(freshProcess.authenticateBrowser(request('/', authority, { cookie }), false)).toBeUndefined()
++  })
++
+   it('writes the browser cookie only after Token confirms issuance', async () => {
+     const logins = ledger()
+     const auth = await BrowserAuth.create({}, new RecordCredentials(), 30)
+@@ -295,7 +309,7 @@ describe('browser login admission', () => {
+   it('starts a fresh login if logout commits during renewal and keeps API credentials independent of the browser ledger', async () => {
+     const logins = ledger()
+     const store = new RecordCredentials()
+-    const auth = await BrowserAuth.create({}, store, 30)
++    const auth = await BrowserAuth.create({}, store, 30, { persistentSecret: true })
+     await auth.manageLogins(async () => logins)
+     const cookie = await exchangeCookie(auth)
+     const first = auth.authenticateBrowser(request('/', authority, { cookie }), false)!
+diff --git a/packages/host/authentication-token/tests/loader.host.spec.ts b/packages/host/authentication-token/tests/loader.host.spec.ts
+index d4a3e332..505d6c66 100644
+--- a/packages/host/authentication-token/tests/loader.host.spec.ts
++++ b/packages/host/authentication-token/tests/loader.host.spec.ts
+@@ -49,7 +49,7 @@ async function composed(): Promise<{ ctx: Context; origin: string; auth: Browser
+   return { ctx, origin, auth: await BrowserAuth.create(ctx[Context.root], ctx.credentials, 30) }
+ }
+ 
+-it('accepts an existing browser Cookie after restoring the signing record alone', async () => {
++it('keeps the signing key ephemeral by default and rejects unissued cookies when the login ledger is cleared', async () => {
+   const { ctx, origin, auth } = await composed()
+   await ctx.plugin(DeviceHub)
+   const response = await fetch(auth.authenticatedUrl(origin), { redirect: 'manual' })
+@@ -57,21 +57,21 @@ it('accepts an existing browser Cookie after restoring the signing record alone'
+   const cookie = response.headers.getSetCookie()[0]?.split(';')[0]
+   if (!cookie) throw new Error('Missing signed Cookie')
+   const key = credentialKey('client-connection', 'browser-session')
+-  const signing = await ctx.credentials.readRecord(key)
++  // Default ephemeral mode never writes a plaintext signing secret to the credential store.
++  expect(await ctx.credentials.readRecord(key)).toBeUndefined()
+   const token = [...ctx.loader.entries()].find(entry => entry.options.id === 'token')
+-  if (!token?.fiber || !signing) throw new Error('Missing Token provider or signing record')
++  if (!token?.fiber) throw new Error('Missing Token provider')
+   await token.fiber.dispose()
+   for (const { key: storedKey } of await ctx.credentials.listRecords()) {
+-    if (storedKey !== key) await ctx.credentials.deleteRecord(storedKey)
++    await ctx.credentials.deleteRecord(storedKey)
+   }
+   await ctx.plugin(Token)
+   ctx.effect(() => ctx.webServer.register({
+     kind: 'exact', path: '/restored', auth: 'required', handler(_req, res) { res.end('restored') },
+   }))
++  // Strict allowlist: clearing the login ledger invalidates previously issued cookies instead of admitting them.
+   const restored = await fetch(new URL('/restored', origin), { headers: { cookie } })
+-  expect([restored.status, await restored.text()]).toEqual([200, 'restored'])
+-  expect(restored.headers.getSetCookie()).toEqual([])
+-  expect(await ctx.credentials.readRecord(key)).toEqual(signing)
++  expect(restored.status).toBe(401)
+ })
+ 
+ it('binds independent logins from headers and reuses each Peer on the network across Hub reload', async () => {
+diff --git a/packages/host/authentication-token/tests/login-management.host.spec.ts b/packages/host/authentication-token/tests/login-management.host.spec.ts
+index 57be80d0..1468bfd7 100644
+--- a/packages/host/authentication-token/tests/login-management.host.spec.ts
++++ b/packages/host/authentication-token/tests/login-management.host.spec.ts
+@@ -30,13 +30,27 @@ async function setup(credentials = new SharedCredentials()) {
+   return { credentials, options, store, logins }
+ }
+ 
++it('rejects an offline-forged credential whose fingerprint was never issued by this ledger', async () => {
++  const { logins } = await setup()
++  const forged = cookie('offline-forged-nonce')
++  expect(logins.admit(forged)).toEqual({ state: 'revoked' })
++})
++
+ it('retains the identified device when presence arrives before the initial login write completes', async () => {
+   const { logins, store } = await setup()
+   const login = cookie('first request')
+   const profile = newDeviceId()
+-  expect(logins.admit(login)).toEqual({ state: 'allowed' })
++  const bindGate = Promise.withResolvers<undefined>()
++  const bind = store.bind.bind(store)
++  vi.spyOn(store, 'bind').mockImplementationOnce(async (...args) => {
++    await bindGate.promise
++    return bind(...args)
++  })
++  const issuing = logins.issue(login)
++  await vi.waitFor(() => { expect(logins.admit(login)).toEqual({ state: 'allowed' }) })
+   logins.identifyDevice(login.fingerprint, profile)
+-  expect(await logins.issue(login)).toEqual({ state: 'allowed', lastKnownDeviceId: profile })
++  bindGate.resolve(undefined)
++  expect(await issuing).toEqual({ state: 'allowed', lastKnownDeviceId: profile })
+   expect(store.get(login.fingerprint)?.deviceId).toBe(profile)
+   expect(logins.ownsDevice(login.deviceId)).toBe(false)
+ })
+diff --git a/packages/host/authentication-token/tests/managed-plugin.host.spec.ts b/packages/host/authentication-token/tests/managed-plugin.host.spec.ts
+index 3e5924f9..363ed1ac 100644
+--- a/packages/host/authentication-token/tests/managed-plugin.host.spec.ts
++++ b/packages/host/authentication-token/tests/managed-plugin.host.spec.ts
+@@ -117,7 +117,7 @@ async function mountGateway(ctx: Context) {
+   await ctx.plugin(Gateway)
+ }
+ 
+-async function gatewayLogins(legacyTarget = false) {
++async function gatewayLogins() {
+   const fixture = await host()
+   const { ctx, mount, login, socket, admit, tab } = fixture
+   const token = mount()
+@@ -126,7 +126,7 @@ async function gatewayLogins(legacyTarget = false) {
+   const hub = ctx.plugin(DeviceHub)
+   await hub
+   const actorCookie = await login()
+-  const targetCookie = legacyTarget ? previousCookie(fixture.credentials, new URL(fixture.origin()).host) : await login()
++  const targetCookie = await login()
+   const actor = admit(actorCookie, socket())
+   if (!('peer' in actor)) throw new Error('Missing managing Peer')
+   const signal = actor.peer.signal
+@@ -181,20 +181,26 @@ it('releases an unregistered Peer and preserves accepted carriers when a later d
+   }
+ })
+ 
+-it('adds a reported browser name to a released login with an unknown login time and platform', async () => {
+-  const { ctx, credentials, origin, mount, socket, admit } = await host()
+-  await mount()
++it('rejects an offline-forged v1 cookie even when persistentSecret is enabled and enriches an issued login', async () => {
++  const { ctx, credentials, origin, mount, login, socket, admit } = await host()
++  await ctx.plugin(Token, { persistentSecret: true })
+   await ctx.plugin(DeviceHub)
+-  const cookie = previousCookie(credentials, new URL(origin()).host)
+-  const carrier = socket()
+-  const accepted = admit(cookie, carrier)
+-  if ('rejection' in accepted) throw new Error('Released Token login was rejected')
+-  expect(ctx.deviceHub.lookup(accepted.peer)).not.toHaveProperty('browser')
+-  expect(admit(cookie, carrier, { 'user-agent': 'Firefox/' })).toEqual(accepted)
+-  const enriched = ctx.deviceHub.lookup(accepted.peer)
++  const forged = previousCookie(credentials, new URL(origin()).host)
++  expect(admit(forged, socket())).toEqual({ rejection: 401 })
++
++  const def = await host()
++  await def.mount()
++  await def.ctx.plugin(DeviceHub)
++  void mount
++  void login
++  const cookie = await def.login()
++  const carrier = def.socket()
++  const accepted = def.admit(cookie, carrier)
++  if ('rejection' in accepted) throw new Error('Issued Token login was rejected')
++  expect(def.ctx.deviceHub.lookup(accepted.peer)).not.toHaveProperty('browser')
++  expect(def.admit(cookie, carrier, { 'user-agent': 'Firefox/' })).toEqual(accepted)
++  const enriched = def.ctx.deviceHub.lookup(accepted.peer)
+   expect(enriched?.browser).toEqual({ name: 'Firefox' })
+-  expect(enriched).not.toHaveProperty('platform')
+-  expect(enriched).not.toHaveProperty('lastLoginAt')
+ })
+ 
+ it('lists one device when an identified Token login reconnects before reporting its profile', async () => {
+@@ -289,10 +295,10 @@ it('registers existing browser Peers when Hub mounts and signs out the target on
+   await actorTab.recognize(actorProfile)
+ })
+ 
+-it.each([false, true])('revokes all credentials and tabs identified with one browser profile (legacy=%s)', async (legacy) => {
++it('revokes all credentials and tabs identified with one browser profile', async () => {
+   const {
+     token, mount, login, tab, admit, socket, actorCookie, targetCookie, actorTab, first, second, targetProfile, actorProfile, logout,
+-  } = await gatewayLogins(legacy)
++  } = await gatewayLogins()
+   const independentCookie = await login()
+   const independentTab = await tab(independentCookie)
+   await independentTab.recognize(targetProfile)
+@@ -311,7 +317,7 @@ it.each([false, true])('revokes all credentials and tabs identified with one bro
+ it('revokes the saved credential of a disconnected browser after Token and Hub reload', async () => {
+   const {
+     ctx, hub, token, mount, actorCookie, targetCookie, actorProfile, first, second, target, tab, socket, admit,
+-  } = await gatewayLogins(true)
++  } = await gatewayLogins()
+   first.ws.close()
+   second.ws.close()
+   await Promise.all([first.closed, second.closed])
+@@ -457,7 +463,7 @@ it('reports a Token revocation write failure to Token and allows a fresh request
+ })
+ 
+ it('keeps an admitted WebSocket usable on Cookie expiry and closes it on explicit device logout', async () => {
+-  const { tab, targetCookie, actorTab, first, second, logout } = await gatewayLogins(true)
++  const { tab, targetCookie, actorTab, first, second, logout } = await gatewayLogins()
+   const payload = targetCookie.split('.')[1]!
+   const { expiresAt } = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { expiresAt: number }
+   const clock = vi.spyOn(Date, 'now').mockReturnValue(expiresAt)
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.i18n.yaml
+new file mode 100644
+index 00000000..37e5c8e2
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.i18n.yaml
+@@ -0,0 +1,16 @@
++# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.md
++/:
++  en: fb066623acbdbc76
++  zh: 731de37a62735cad
++/check-browser-sign-in-after-a-restart:
++  en: e67916413ca4e3b5
++  zh: 39707625a6a3779c
++/check-browser-sign-in-after-a-restart/change:
++  en: c1814efb9dbb356f
++  zh: 75dd48c5121fa76a
++/check-browser-sign-in-after-a-restart/migration:
++  en: a742533a4eb7ebf3
++  zh: 5d1f600c4e66398b
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.md b/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.md
+new file mode 100644
+index 00000000..7e64f880
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "Browser login now uses a temporary signing key by default and requires a registered session."
++---
++
++# Check browser sign-in after a restart
++
++English | [中文](guide.zh.md)
++
++## Change
++
++Token previously loaded the signing key from Credentials. The default key now lives in the root application and survives a plugin reload. Restarting the process requires a new sign-in. The existing credential record stays in storage. Both key modes require a registered login fingerprint.
++
++## Migration
++
++1. To keep using a stored key across restarts, set `persistentSecret: true` on the Token plugin. Otherwise leave the default in place.
++2. Restart the process and check the browser session. Sign in again if the key changed or the previous login has no registration.
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.zh.md b/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.zh.md
+new file mode 100644
+index 00000000..9977bd3e
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/browser-login/guide.zh.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "浏览器登录默认使用临时签名密钥，且要求会话已登记。"
++---
++
++# 检查重启后的浏览器登录状态
++
++[English](guide.md) | 中文
++
++## 变更
++
++以前 Token 会从 Credentials 加载签名密钥。现在默认由根应用在内存中保存密钥，插件重载时沿用该密钥。进程重启后需要重新登录。已有的凭据记录会保留。两种密钥模式都需要已登记的登录指纹。
++
++## 迁移
++
++1. 如需跨进程重启沿用已保存的密钥，在 Token 插件上设置 `persistentSecret: true`。其余情况保留默认配置。
++2. 重启进程后检查浏览器会话。如果密钥已变化或旧登录没有登记，请重新登录。

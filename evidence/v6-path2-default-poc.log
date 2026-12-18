@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "pocs/path2-forge-cookie-rpc.py", line 53, in <module>
+    record = doc["records"]["client-connection/browser-session"]["payload"]
+             ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'client-connection/browser-session'

@@ -1,0 +1,25 @@
+{
+  "test": "path2-forge-cookie-rpc",
+  "observedAt": "2026-12-17T17:40:19Z",
+  "authority": "127.0.0.1:13188",
+  "secretBytes": 32,
+  "cookieNameSha256Derived": "dsh-auth-L0cJrORCss-hYH8cKeNftXZ2r8_I4wfDb65O7fXnpX0",
+  "results": {
+    "no_cookie_rpc": 401,
+    "bad_signature_rpc": 401,
+    "forged_cookie_rpc": 401,
+    "forged_rpc_ok": false,
+    "forged_default_preset": null,
+    "forged_options": [],
+    "launch_token_login": 200,
+    "legit_cookie_rpc": 200,
+    "legit_rpc_ok": true,
+    "legit_default_preset": "workspace-write",
+    "legit_options": [
+      "read-only",
+      "workspace-write",
+      "danger-full-access"
+    ]
+  },
+  "verdict": "unexpected result"
+}

@@ -1,0 +1,1029 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Max <186616@gmail.com>
+Date: Thu, 17 Dec 2026 21:39:14 +0800
+Subject: [PATCH v6 3/5] fix(plugin-manager): require unconditional approval for
+ mutating actions and disable by default in standard preset
+
+---
+diff --git a/docs/tool-catalog.i18n.yaml b/docs/tool-catalog.i18n.yaml
+index ef50f35d..ebb2e63b 100644
+--- a/docs/tool-catalog.i18n.yaml
++++ b/docs/tool-catalog.i18n.yaml
+@@ -48,8 +48,8 @@
+   en: e0143916bb634762
+   zh: e0143916bb634762
+ /tool-schema-catalog/deepseek-ai-dsh-plugin-manager/plugin-manager:
+-  en: 8ad01461754a9c3b
+-  zh: 67eb5c02a821643a
++  en: 46617d185dffe11b
++  zh: 08b773aab77e2658
+ /tool-schema-catalog/deepseek-ai-dsh-plugin-market:
+   en: 1ec7b4cbc3d98e28
+   zh: 1ec7b4cbc3d98e28
+diff --git a/docs/tool-catalog.md b/docs/tool-catalog.md
+index e3402709..95618e70 100644
+--- a/docs/tool-catalog.md
++++ b/docs/tool-catalog.md
+@@ -310,7 +310,7 @@ The dsh-web-app bundle mounts this package on a disabled row; the Web Session co
+ 
+ ### `plugin_manager`
+ 
+-List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.
++List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.
+ 
+ ```json
+ {
+diff --git a/docs/tool-catalog.zh.md b/docs/tool-catalog.zh.md
+index c0fa05db..01f20654 100644
+--- a/docs/tool-catalog.zh.md
++++ b/docs/tool-catalog.zh.md
+@@ -314,7 +314,7 @@ dsh-web-app bundle 以禁用行挂载本包；Web Session controller 负责激
+ 
+ ### `plugin_manager`
+ 
+-列出当前 profile 中的插件或组合包，启用或禁用它们，安装组合包或移除已安装的组合包。每项操作都要求 danger-full-access 权限或本次调用的批准。批准不改变会话权限模式。变更影响该 profile 的所有会话。先列出条目以获取准确标识。包安装可能运行已获批准的构建脚本。变更结果的 application 字段具有权威性：applied 表示变更已生效，无需重启；其他取值都带有 nextStep，说明下一步要做什么或告诉用户什么。不兼容的 DSH peer 依赖会阻止安装和激活。版本豁免可能导致崩溃和数据丢失：授权前必须警告用户，并获得用户对精确插件版本与运行时版本组合的明确许可。
++列出当前 profile 中的插件或组合包，启用或禁用它们，安装组合包或移除已安装的组合包。只读列表查询需要 danger-full-access 权限或本次调用的批准。所有变更操作都需要用户明确批准，即使已处于 danger-full-access 模式。批准不改变会话权限模式。变更影响该 profile 的所有会话。先列出条目以获取准确标识。包安装可能运行已获批准的构建脚本。变更结果的 application 字段具有权威性：applied 表示变更已生效，无需重启；其他取值都带有 nextStep，说明下一步要做什么或告诉用户什么。不兼容的 DSH peer 依赖会阻止安装和激活。版本豁免可能导致崩溃和数据丢失：授权前必须警告用户，并获得用户对精确插件版本与运行时版本组合的明确许可。
+ 
+ ```json
+ {
+diff --git a/packages/boot/plugin-manager/README.i18n.yaml b/packages/boot/plugin-manager/README.i18n.yaml
+index 682f243d..501ec3bc 100644
+--- a/packages/boot/plugin-manager/README.i18n.yaml
++++ b/packages/boot/plugin-manager/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: 87679c51aa3693f5
+   zh: 11684a48a5806afb
+ /deepseek-ai-dsh-plugin-manager/use-this-package:
+-  en: 6004d71ae2ecb3e3
+-  zh: 0ff933e035be6bae
++  en: f9ee64825a70a6eb
++  zh: bd21e5678a74c796
+ /deepseek-ai-dsh-plugin-manager/use-this-package/version-compatibility-and-exemptions:
+   en: 483285658e267dd5
+   zh: 846bec2daac59a96
+diff --git a/packages/boot/plugin-manager/README.md b/packages/boot/plugin-manager/README.md
+index c319d08a..8fd612d4 100644
+--- a/packages/boot/plugin-manager/README.md
++++ b/packages/boot/plugin-manager/README.md
+@@ -28,7 +28,7 @@ Manage the current profile's plugins without editing configuration by hand. Enab
+ <a id="use-this-package"></a>
+ ## Use this package
+ 
+-Base-backed profiles provide the manager. In Web, the sidebar's **Plugins** page ([ui-plugin-manager](../../client/ui-plugin-manager/README.md)) manages the profile's bundles and their uniquely addressable rows. Agent-preset rows remain read-only. The `plugin_manager` tool exposes the same operations and is enabled in the Standard, PTC, and Creator presets. Other Web presets keep it disabled by default. The full SDK profile enables it at profile scope in native/PTC mode; without HMR, saved changes return `restart-required` with `no-hmr` and apply after the runtime restarts. Every tool action requires `danger-full-access` or approval for that call. Under lower sandbox modes, `ask` requests approval; `never`, rejection, cancellation, or an unavailable approval channel prevents execution. An approval leaves the session permission mode unchanged. Profile changes persist across sessions, and installed Host code executes in-process outside the workspace sandbox. Dependency build-script approval remains separate.
++Base-backed profiles provide the manager. In Web, the sidebar's **Plugins** page ([ui-plugin-manager](../../client/ui-plugin-manager/README.md)) manages the profile's bundles and their uniquely addressable rows. Agent-preset rows remain read-only. The `plugin_manager` tool exposes the same operations and is enabled in the PTC and Creator presets. Standard disables it by default. Other Web presets keep it disabled by default. The full SDK profile enables it at profile scope in native/PTC mode; without HMR, saved changes return `restart-required` with `no-hmr` and apply after the runtime restarts. Listing requires `danger-full-access` or approval for that call. Every change requires approval even under `danger-full-access`. When approval is required, `ask` requests a decision. `never`, rejection, cancellation, or an unavailable approval channel prevents execution. An approval leaves the session permission mode unchanged. Profile changes persist across sessions, and installed Host code executes in-process outside the workspace sandbox. Dependency build-script approval remains separate.
+ 
+ For a deployment without agent presets other than the full SDK profile, enable the tool in the profile patch. Package installation/removal requires pnpm on `PATH` or an explicit `pnpmCommand`; a launcher-provided package manager takes precedence. Preset-backed sessions use their preset’s `tool-plugin-manager` entry.
+ 
+diff --git a/packages/boot/plugin-manager/README.zh.md b/packages/boot/plugin-manager/README.zh.md
+index af2ba0a5..eb6eed74 100644
+--- a/packages/boot/plugin-manager/README.zh.md
++++ b/packages/boot/plugin-manager/README.zh.md
+@@ -28,7 +28,7 @@ kind: "package-reference"
+ <a id="use-this-package"></a>
+ ## 使用本包
+ 
+-基于 base 的 profile 提供管理服务。在 Web 中，侧边栏的**插件**页（[ui-plugin-manager](../../client/ui-plugin-manager/README.zh.md)）管理 profile 的组合包及其能唯一定位的行。Agent 预设条目保持只读。`plugin_manager` 工具提供相同操作，在标准、PTC 和 Creator 预设中启用。其他 Web 预设仍默认禁用。完整 SDK profile 在 profile 作用域为 native/PTC 模式启用此工具；没有 HMR 时，保存的变更返回 `restart-required` 和 `no-hmr`，在运行时重启后应用。每个工具操作都要求 `danger-full-access` 或本次调用的批准。在较低沙箱模式下，`ask` 会请求审批；`never`、拒绝、取消或审批渠道不可用时均不执行。批准不改变会话的权限模式。profile 变更跨会话持久化，已安装的 Host 代码在宿主进程内运行，不受工作区沙箱限制。依赖构建脚本仍需单独批准。
++基于 base 的 profile 提供管理服务。在 Web 中，侧边栏的**插件**页（[ui-plugin-manager](../../client/ui-plugin-manager/README.zh.md)）管理 profile 的组合包及其能唯一定位的行。Agent 预设条目保持只读。`plugin_manager` 工具提供相同操作，在 PTC 和 Creator 预设中启用，标准预设默认禁用。其他 Web 预设仍默认禁用。完整 SDK profile 在 profile 作用域为 native/PTC 模式启用此工具；没有 HMR 时，保存的变更返回 `restart-required` 和 `no-hmr`，在运行时重启后应用。列表查询需要 `danger-full-access` 或本次调用的批准。所有变更都需要审批，即使当前为 `danger-full-access`。需要审批时，`ask` 请求用户决定。`never`、拒绝、取消或审批渠道不可用时均不执行。批准不改变会话的权限模式。profile 变更跨会话持久化，已安装的 Host 代码在宿主进程内运行，不受工作区沙箱限制。依赖构建脚本仍需单独批准。
+ 
+ 除完整 SDK profile 外，未使用 Agent 预设的部署在 profile patch 中启用工具；安装/移除包要求 PATH 中有 pnpm，或显式配置 `pnpmCommand`，启动器提供的包管理器优先；使用预设的会话由其预设中的 `tool-plugin-manager` 条目控制。
+ 
+diff --git a/packages/boot/plugin-manager/src/tools.ts b/packages/boot/plugin-manager/src/tools.ts
+index b74834b2..5421df40 100644
+--- a/packages/boot/plugin-manager/src/tools.ts
++++ b/packages/boot/plugin-manager/src/tools.ts
+@@ -4,7 +4,7 @@ import type { Context } from '@deepseek-ai/cordis'
+ import type {} from './index.ts'
+ import type {} from '@deepseek-ai/dsh-sandbox-policy'
+ import type {} from '@deepseek-ai/dsh-user-approval'
+-import { approveEscalation } from '@deepseek-ai/dsh-sandbox'
++import { SandboxEscalationError, approveEscalation } from '@deepseek-ai/dsh-sandbox'
+ import type { ChangeResult, ManagementError, PluginEntryId, PluginInstallFailureKind, RestartReason } from './types.ts'
+ import { defineTool, ToolArgsError } from '@deepseek-ai/dsh-tools'
+ import { getDshRuntimeVersion } from '@deepseek-ai/dsh-app-boot'
+@@ -77,6 +77,8 @@ function withNextStep(result: ChangeResult): ChangeResult & { nextStep?: string
+   }
+ }
+ 
++const READ_ONLY_ACTIONS = new Set(['list_plugins', 'list_bundles', 'list_version_exemptions'])
++
+ /** Required services for the management tool. */
+ export const inject = ['tools', 'pluginManager', 'sandboxPolicy']
+ 
+@@ -86,7 +88,7 @@ export const inject = ['tools', 'pluginManager', 'sandboxPolicy']
+ export function apply(ctx: Context): void {
+   ctx.tools.register(defineTool({
+     name: 'plugin_manager',
+-    description: 'List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.',
++    description: 'List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.',
+     parameters: {
+       action: { type: 'string', required: true, enum: ['list_plugins', 'list_bundles', 'set_plugin', 'set_bundle', 'install_bundle', 'remove_bundle', 'list_version_exemptions', 'set_version_exemption'], description: 'Management operation.' },
+       target: { type: 'string', description: 'Plugin entry id, bundle package name, or installation spec, according to action. For an Official catalog entry, pass list_bundles installTarget.spec to install_bundle.' },
+@@ -103,12 +105,46 @@ export function apply(ctx: Context): void {
+       render: (_args, value) => [{ type: 'text', text: value }],
+     },
+     async execute(args, exec) {
+-      const policy = ctx.sandboxPolicy.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
+-      await approveEscalation({
+-        requestedMode: 'danger-full-access', effectiveMode: policy.mode, subject: 'plugin management operation',
+-        justification: `plugin_manager ${JSON.stringify(args)}. Profile changes persist across sessions; installed Host code runs outside the workspace sandbox.`,
+-      }, { approver: ctx.get('approval'), agent: exec.agent, callId: exec.callId,
+-        toolName: 'plugin_manager', signal: exec.signal })
++      const reason = `plugin_manager ${JSON.stringify(args)}. Profile changes persist across sessions; installed Host code runs outside the workspace sandbox.`
++      if (READ_ONLY_ACTIONS.has(args.action)) {
++        const policy = ctx.sandboxPolicy.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
++        await approveEscalation({
++          requestedMode: 'danger-full-access', effectiveMode: policy.mode, subject: 'plugin management operation',
++          justification: reason,
++        }, { approver: ctx.get('approval'), agent: exec.agent, callId: exec.callId,
++          toolName: 'plugin_manager', signal: exec.signal })
++      } else {
++        // Mutating profile actions never short-circuit on danger-full-access:
++        // installing or toggling Host code persists across sessions and runs unsandboxed.
++        const approval = ctx.get('approval')
++        if (approval === undefined || exec.agent === undefined) {
++          throw new SandboxEscalationError(
++            'plugin management operation requires approval, but no approval service is composed or no active session is present.',
++            'SANDBOX_ESCALATION_UNAVAILABLE',
++          )
++        }
++        const outcome = await approval.request({
++          agent: exec.agent,
++          callId: exec.callId,
++          toolName: 'plugin_manager',
++          reason,
++          signal: exec.signal,
++        })
++        switch (outcome) {
++          case 'allowed-once':
++            break
++          case 'rejected':
++            throw new SandboxEscalationError('plugin management operation was rejected by the user or approval policy.', 'SANDBOX_ESCALATION_REJECTED')
++          case 'cancelled':
++            if (exec.signal.aborted) throw exec.signal.reason
++            throw new SandboxEscalationError('plugin management approval was cancelled before a decision.', 'SANDBOX_ESCALATION_CANCELLED')
++          case 'unavailable':
++            throw new SandboxEscalationError('plugin management operation requires approval, but no approval channel is available.', 'SANDBOX_ESCALATION_UNAVAILABLE')
++          /* v8 ignore next -- ApprovalOutcome is a closed union */
++          default:
++            return assertNever(outcome)
++        }
++      }
+       exec.signal.throwIfAborted()
+       const manager = ctx.pluginManager
+       switch (args.action) {
+diff --git a/packages/boot/plugin-manager/tests/tools.spec.ts b/packages/boot/plugin-manager/tests/tools.spec.ts
+index bd3cef26..84f9f971 100644
+--- a/packages/boot/plugin-manager/tests/tools.spec.ts
++++ b/packages/boot/plugin-manager/tests/tools.spec.ts
+@@ -194,17 +194,27 @@ it.each(['rejected', 'cancelled', 'unavailable'] as const)('does not mutate the
+     .map(event => event.data.outcome)).toEqual([outcome])
+ })
+ 
+-it('rejects never policy without prompting and keeps full-access calls prompt-free', async () => {
++it('requires explicit approval for mutating actions even in danger-full-access and rejects under never policy', async () => {
+   const { ctx, call, manager } = await fixture('workspace-write', 'never')
+   const prompted = vi.fn(async () => 'allowed-once' as const)
+   ctx.on('approval/request', prompted, { prepend: true })
+   const agent = await activeAgent()
+   expect((await call({ action: 'set_plugin', target: 'include:demo', enabled: true }, agent)).isError).toBe(true)
+   expect(manager.setPluginEnabled).not.toHaveBeenCalled()
++
++  // Switching to danger-full-access must NOT bypass approval for mutating actions.
+   setSandboxMode(agent.session, 'danger-full-access')
+-  expect((await call({ action: 'set_plugin', target: 'include:demo', enabled: true }, agent)).isError).toBe(false)
+-  expect(manager.setPluginEnabled).toHaveBeenCalledTimes(1)
+-  expect(prompted).not.toHaveBeenCalled()
++  expect((await call({ action: 'set_plugin', target: 'include:demo', enabled: true }, agent)).isError).toBe(true)
++  expect(manager.setPluginEnabled).not.toHaveBeenCalled()
++
++  // Under ask policy + danger-full-access, mutating actions still prompt explicitly.
++  const askFixture = await fixture('danger-full-access', 'ask')
++  const askPrompted = vi.fn(async () => 'allowed-once' as const)
++  askFixture.ctx.on('approval/request', askPrompted)
++  const askAgent = await activeAgent()
++  expect((await askFixture.call({ action: 'set_plugin', target: 'include:demo', enabled: true }, askAgent)).isError).toBe(false)
++  expect(askPrompted).toHaveBeenCalledTimes(1)
++  expect(askFixture.manager.setPluginEnabled).toHaveBeenCalledTimes(1)
+ })
+ 
+ it('cancels an approval wait before any manager operation', async () => {
+@@ -259,21 +269,23 @@ it('keeps UI translation and listing metadata out of model-facing plugin and bun
+   })
+ })
+ 
+-it('forwards all mutation actions and renders the returned outcome', async () => {
+-  const { call, manager } = await fixture()
+-  await call({ action: 'set_plugin', target: 'include:1', enabled: false })
++it('forwards all mutation actions after explicit approval and renders the returned outcome', async () => {
++  const { ctx, call, manager } = await fixture('danger-full-access', 'ask')
++  ctx.on('approval/request', async () => 'allowed-once')
++  const agent = await activeAgent()
++  await call({ action: 'set_plugin', target: 'include:1', enabled: false }, agent)
+   expect(manager.setPluginEnabled).toHaveBeenCalledWith('include:1', false)
+-  await call({ action: 'set_bundle', target: 'bundle', enabled: true })
++  await call({ action: 'set_bundle', target: 'bundle', enabled: true }, agent)
+   expect(manager.setBundleEnabled).toHaveBeenCalledWith('bundle', true)
+-  await call({ action: 'install_bundle', target: 'bundle' })
++  await call({ action: 'install_bundle', target: 'bundle' }, agent)
+   expect(manager.installBundle).toHaveBeenLastCalledWith('bundle', {})
+-  await call({ action: 'install_bundle', target: 'bundle', enabled: false })
++  await call({ action: 'install_bundle', target: 'bundle', enabled: false }, agent)
+   expect(manager.installBundle).toHaveBeenLastCalledWith('bundle', { enabled: false })
+-  await call({ action: 'install_bundle', target: 'bundle', approvedBuilds: ['native'] })
++  await call({ action: 'install_bundle', target: 'bundle', approvedBuilds: ['native'] }, agent)
+   expect(manager.installBundle).toHaveBeenLastCalledWith('bundle', { approvedBuilds: ['native'] })
+-  await call({ action: 'install_bundle', target: 'bundle', registry: 'https://registry.npmmirror.com/' })
++  await call({ action: 'install_bundle', target: 'bundle', registry: 'https://registry.npmmirror.com/' }, agent)
+   expect(manager.installBundle).toHaveBeenLastCalledWith('bundle', { registry: 'https://registry.npmmirror.com/' })
+-  expect(resultText(await call({ action: 'remove_bundle', target: 'bundle' }))).toContain('"application":"failed"')
++  expect(resultText(await call({ action: 'remove_bundle', target: 'bundle' }, agent))).toContain('"application":"failed"')
+   expect(manager.removeBundle).toHaveBeenCalledWith('bundle')
+ })
+ 
+@@ -291,20 +303,23 @@ it.each([
+   { action: 'set_version_exemption', target: 'plugin@1.0.0', enabled: true },
+   { action: 'set_version_exemption', target: 'plugin@1.0.0', runtimeVersion: '1.0.0' },
+ ])('rejects incomplete or unbounded tool inputs: %j', async (args) => {
+-  const { call } = await fixture()
+-  const result = await call(args)
++  const { ctx, call } = await fixture('danger-full-access', 'ask')
++  ctx.on('approval/request', async () => 'allowed-once')
++  const result = await call(args, await activeAgent())
+   expect(result.isError).toBe(true)
+   expect(result.error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+ })
+ 
+ it('reports profile read, lock, and disposal failures with their error codes', async () => {
+-  const { manager, call } = await fixture()
++  const { ctx, manager, call } = await fixture('danger-full-access', 'ask')
++  ctx.on('approval/request', async () => 'allowed-once')
++  const agent = await activeAgent()
+   manager.listBundles.mockRejectedValueOnce(new PluginManagerError('plugin-manager: failed to read the profile: bad JSON', 'PLUGIN_MANAGER_PROFILE_READ_FAILED'))
+   manager.setBundleEnabled.mockRejectedValueOnce(new FileLockError('/profile/package.json.lock'))
+   manager.removeBundle.mockRejectedValueOnce(new PluginManagerError('plugin-manager: the manager is disposed', 'PLUGIN_MANAGER_UNAVAILABLE'))
+-  expect((await call({ action: 'list_bundles' })).error?.info).toEqual({ name: 'PluginManagerError', code: 'PLUGIN_MANAGER_PROFILE_READ_FAILED' })
+-  expect((await call({ action: 'set_bundle', target: 'bundle', enabled: false })).error?.info).toEqual({ name: 'FileLockError', code: 'FILE_LOCK_TIMEOUT' })
+-  expect((await call({ action: 'remove_bundle', target: 'bundle' })).error?.info).toEqual({ name: 'PluginManagerError', code: 'PLUGIN_MANAGER_UNAVAILABLE' })
++  expect((await call({ action: 'list_bundles' }, agent)).error?.info).toEqual({ name: 'PluginManagerError', code: 'PLUGIN_MANAGER_PROFILE_READ_FAILED' })
++  expect((await call({ action: 'set_bundle', target: 'bundle', enabled: false }, agent)).error?.info).toEqual({ name: 'FileLockError', code: 'FILE_LOCK_TIMEOUT' })
++  expect((await call({ action: 'remove_bundle', target: 'bundle' }, agent)).error?.info).toEqual({ name: 'PluginManagerError', code: 'PLUGIN_MANAGER_UNAVAILABLE' })
+ })
+ 
+ it('presents reads and changes distinctly and disposes its registration', async () => {
+@@ -317,10 +332,12 @@ it('presents reads and changes distinctly and disposes its registration', async
+ })
+ 
+ it('tells the agent the next step for each change outcome it can act on', async () => {
+-  const { manager, call } = await fixture()
++  const { ctx, manager, call } = await fixture('danger-full-access', 'ask')
++  ctx.on('approval/request', async () => 'allowed-once')
++  const agent = await activeAgent()
+   const outcome = async (result: object): Promise<unknown> => {
+     manager.setBundleEnabled.mockResolvedValueOnce(result as never)
+-    return (JSON.parse(resultText(await call({ action: 'set_bundle', target: 'bundle', enabled: true }))) as { nextStep?: string }).nextStep
++    return (JSON.parse(resultText(await call({ action: 'set_bundle', target: 'bundle', enabled: true }, agent))) as { nextStep?: string }).nextStep
+   }
+   expect(await outcome({ changed: true, application: 'applied' })).toBeUndefined()
+   expect(await outcome({ changed: false, application: 'cancelled' })).toContain('nothing changed')
+diff --git a/packages/bundle/sdk-preset/presets/standard.patch.yml b/packages/bundle/sdk-preset/presets/standard.patch.yml
+index 02bf0c3e..878829b4 100644
+--- a/packages/bundle/sdk-preset/presets/standard.patch.yml
++++ b/packages/bundle/sdk-preset/presets/standard.patch.yml
+@@ -133,7 +133,7 @@
+             name: '@deepseek-ai/dsh-tool-document'
+           - id: tool-plugin-manager
+             name: '@deepseek-ai/dsh-plugin-manager/tools'
+-            disabled: !!js "!ctx.get('profileContext')"
++            disabled: true
+           - id: tool-plugin-market
+             name: '@deepseek-ai/dsh-plugin-market/tools'
+             disabled: true
+diff --git a/packages/bundle/web-app/presets/standard.patch.yml b/packages/bundle/web-app/presets/standard.patch.yml
+index 9fffc963..b1e11fc5 100644
+--- a/packages/bundle/web-app/presets/standard.patch.yml
++++ b/packages/bundle/web-app/presets/standard.patch.yml
+@@ -132,7 +132,7 @@
+             name: '@deepseek-ai/dsh-tool-document'
+           - id: tool-plugin-manager
+             name: '@deepseek-ai/dsh-plugin-manager/tools'
+-            disabled: !!js "!ctx.get('profileContext')"
++            disabled: true
+           - id: tool-plugin-market
+             name: '@deepseek-ai/dsh-plugin-market/tools'
+             disabled: true
+diff --git a/snapshots/sdk/cua-run-code/tool-schemas.expected.json b/snapshots/sdk/cua-run-code/tool-schemas.expected.json
+index ac0a0234..d72b5244 100644
+--- a/snapshots/sdk/cua-run-code/tool-schemas.expected.json
++++ b/snapshots/sdk/cua-run-code/tool-schemas.expected.json
+@@ -388,7 +388,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+diff --git a/snapshots/sdk/command-attachments/tool-schemas.expected.json b/snapshots/sdk/command-attachments/tool-schemas.expected.json
+index ea7c203f..6e875196 100644
+--- a/snapshots/sdk/command-attachments/tool-schemas.expected.json
++++ b/snapshots/sdk/command-attachments/tool-schemas.expected.json
+@@ -367,7 +367,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+diff --git a/snapshots/sdk/desktop-context/tool-schemas.expected.json b/snapshots/sdk/desktop-context/tool-schemas.expected.json
+index 0a8f3b4a..814afc62 100644
+--- a/snapshots/sdk/desktop-context/tool-schemas.expected.json
++++ b/snapshots/sdk/desktop-context/tool-schemas.expected.json
+@@ -351,7 +351,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+diff --git a/snapshots/sdk/desktop-ptc-context-scoped/system-prompt.expected.md b/snapshots/sdk/desktop-ptc-context-scoped/system-prompt.expected.md
+index c9a564f3..c251c76f 100644
+--- a/snapshots/sdk/desktop-ptc-context-scoped/system-prompt.expected.md
++++ b/snapshots/sdk/desktop-ptc-context-scoped/system-prompt.expected.md
+@@ -182,7 +182,7 @@ interface ToolArgsMap {
+   } & Record<string, JsonValue>;
+   /** List your entire subagent tree: the root agent and all reachable continuable descendants, including yourself. Shared capacity reports running/limit; do not spawn more agents when capacity is limited. Rows carry names, descriptions, and status. A descendant's name is its path from the root, such as reviewer/checker. You can message any other agent in the subagent tree. running means it is working; inactive means no turn is executing; it does not indicate task completion, success, or failure. corrupt, unsupported, or unavailable means this row's own descendants could not be read; the row itself is still a member you can message. While you remain active, you will be notified when a direct child finishes; there is no need to keep checking its status. Use send_message to continue the conversation. */
+   list_agents: Record<string, JsonValue>;
+-  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
++  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
+   plugin_manager: {
+     /** Management operation. */
+     action: "list_plugins" | "list_bundles" | "set_plugin" | "set_bundle" | "install_bundle" | "remove_bundle" | "list_version_exemptions" | "set_version_exemption";
+diff --git a/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md b/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md
+index a754b5ff..e059fc8a 100644
+--- a/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md
++++ b/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md
+@@ -182,7 +182,7 @@ interface ToolArgsMap {
+   } & Record<string, JsonValue>;
+   /** List your entire subagent tree: the root agent and all reachable continuable descendants, including yourself. Shared capacity reports running/limit; do not spawn more agents when capacity is limited. Rows carry names, descriptions, and status. A descendant's name is its path from the root, such as reviewer/checker. You can message any other agent in the subagent tree. running means it is working; inactive means no turn is executing; it does not indicate task completion, success, or failure. corrupt, unsupported, or unavailable means this row's own descendants could not be read; the row itself is still a member you can message. While you remain active, you will be notified when a direct child finishes; there is no need to keep checking its status. Use send_message to continue the conversation. */
+   list_agents: Record<string, JsonValue>;
+-  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
++  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
+   plugin_manager: {
+     /** Management operation. */
+     action: "list_plugins" | "list_bundles" | "set_plugin" | "set_bundle" | "install_bundle" | "remove_bundle" | "list_version_exemptions" | "set_version_exemption";
+diff --git a/snapshots/sdk/manual-compact/tool-schemas.expected.json b/snapshots/sdk/manual-compact/tool-schemas.expected.json
+index 6175a87d..1c01de9a 100644
+--- a/snapshots/sdk/manual-compact/tool-schemas.expected.json
++++ b/snapshots/sdk/manual-compact/tool-schemas.expected.json
+@@ -351,7 +351,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+@@ -1294,7 +1294,7 @@
+       },
+       {
+         "name": "plugin_manager",
+-        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+         "parameters": {
+           "type": "object",
+           "properties": {
+diff --git a/snapshots/sdk/mcp-manager/tool-schemas.expected.json b/snapshots/sdk/mcp-manager/tool-schemas.expected.json
+index 1a74d476..93113fc7 100644
+--- a/snapshots/sdk/mcp-manager/tool-schemas.expected.json
++++ b/snapshots/sdk/mcp-manager/tool-schemas.expected.json
+@@ -409,7 +409,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+diff --git a/snapshots/sdk/plan-review/tool-schemas.expected.json b/snapshots/sdk/plan-review/tool-schemas.expected.json
+index bc146c56..d9f4a613 100644
+--- a/snapshots/sdk/plan-review/tool-schemas.expected.json
++++ b/snapshots/sdk/plan-review/tool-schemas.expected.json
+@@ -351,7 +351,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+@@ -1310,7 +1310,7 @@
+       },
+       {
+         "name": "plugin_manager",
+-        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+         "parameters": {
+           "type": "object",
+           "properties": {
+diff --git a/snapshots/sdk/preset-session-resume/tool-schemas.expected.json b/snapshots/sdk/preset-session-resume/tool-schemas.expected.json
+index 615025e2..91d1dfd7 100644
+--- a/snapshots/sdk/preset-session-resume/tool-schemas.expected.json
++++ b/snapshots/sdk/preset-session-resume/tool-schemas.expected.json
+@@ -366,67 +366,6 @@
+         }
+       }
+     },
+-    {
+-      "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+-      "parameters": {
+-        "type": "object",
+-        "properties": {
+-          "action": {
+-            "type": "string",
+-            "description": "Management operation.",
+-            "enum": [
+-              "list_plugins",
+-              "list_bundles",
+-              "set_plugin",
+-              "set_bundle",
+-              "install_bundle",
+-              "remove_bundle",
+-              "list_version_exemptions",
+-              "set_version_exemption"
+-            ]
+-          },
+-          "target": {
+-            "type": "string",
+-            "description": "Plugin entry id, bundle package name, or installation spec, according to action. For an Official catalog entry, pass list_bundles installTarget.spec to install_bundle."
+-          },
+-          "enabled": {
+-            "type": "boolean",
+-            "description": "Required for set operations; defaults to true for installation. For set_version_exemption, true grants and false revokes."
+-          },
+-          "runtimeVersion": {
+-            "type": "string",
+-            "description": "For set_version_exemption: exact DSH version from list_version_exemptions. Target must be the manifest package-name@version, not an alias or version range."
+-          },
+-          "acceptRisk": {
+-            "type": "boolean",
+-            "description": "For granting an exemption: true only after warning the user about possible crashes and data loss and receiving explicit permission for this exact plugin/runtime pair. General installation permission is not enough."
+-          },
+-          "approvedBuilds": {
+-            "type": "array",
+-            "description": "For install_bundle: pass names from pendingBuilds only after the user explicitly approves running their install scripts in the conversation. This grants persistent permission for this profile.",
+-            "items": {
+-              "type": "string"
+-            }
+-          },
+-          "registry": {
+-            "type": "string",
+-            "description": "For install_bundle: the npm registry URL asked first, when the user names one; otherwise the configured registry is asked, and its configured fallbacks while a registry is unreachable."
+-          },
+-          "offset": {
+-            "type": "number",
+-            "description": "Zero-based list offset; defaults to 0."
+-          },
+-          "limit": {
+-            "type": "number",
+-            "description": "List page size, from 1 to 100; defaults to 25."
+-          }
+-        },
+-        "required": [
+-          "action"
+-        ]
+-      }
+-    },
+     {
+       "name": "present",
+       "description": "Declare existing files as final deliverables for the user. Hosts may show presented files only after your turn ends, so call it once the files are final. If the user needs to review files earlier, such as before a tool call that waits for their answer, link them in your message instead. Use it when the user needs a separate file, especially Office documents, spreadsheets, and slide decks; prefer your final response when that suffices. The user opens the current files; their contents are not copied.",
+@@ -1338,67 +1277,6 @@
+           }
+         }
+       },
+-      {
+-        "name": "plugin_manager",
+-        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+-        "parameters": {
+-          "type": "object",
+-          "properties": {
+-            "action": {
+-              "type": "string",
+-              "description": "Management operation.",
+-              "enum": [
+-                "list_plugins",
+-                "list_bundles",
+-                "set_plugin",
+-                "set_bundle",
+-                "install_bundle",
+-                "remove_bundle",
+-                "list_version_exemptions",
+-                "set_version_exemption"
+-              ]
+-            },
+-            "target": {
+-              "type": "string",
+-              "description": "Plugin entry id, bundle package name, or installation spec, according to action. For an Official catalog entry, pass list_bundles installTarget.spec to install_bundle."
+-            },
+-            "enabled": {
+-              "type": "boolean",
+-              "description": "Required for set operations; defaults to true for installation. For set_version_exemption, true grants and false revokes."
+-            },
+-            "runtimeVersion": {
+-              "type": "string",
+-              "description": "For set_version_exemption: exact DSH version from list_version_exemptions. Target must be the manifest package-name@version, not an alias or version range."
+-            },
+-            "acceptRisk": {
+-              "type": "boolean",
+-              "description": "For granting an exemption: true only after warning the user about possible crashes and data loss and receiving explicit permission for this exact plugin/runtime pair. General installation permission is not enough."
+-            },
+-            "approvedBuilds": {
+-              "type": "array",
+-              "description": "For install_bundle: pass names from pendingBuilds only after the user explicitly approves running their install scripts in the conversation. This grants persistent permission for this profile.",
+-              "items": {
+-                "type": "string"
+-              }
+-            },
+-            "registry": {
+-              "type": "string",
+-              "description": "For install_bundle: the npm registry URL asked first, when the user names one; otherwise the configured registry is asked, and its configured fallbacks while a registry is unreachable."
+-            },
+-            "offset": {
+-              "type": "number",
+-              "description": "Zero-based list offset; defaults to 0."
+-            },
+-            "limit": {
+-              "type": "number",
+-              "description": "List page size, from 1 to 100; defaults to 25."
+-            }
+-          },
+-          "required": [
+-            "action"
+-          ]
+-        }
+-      },
+       {
+         "name": "present",
+         "description": "Declare existing files as final deliverables for the user. Hosts may show presented files only after your turn ends, so call it once the files are final. If the user needs to review files earlier, such as before a tool call that waits for their answer, link them in your message instead. Use it when the user needs a separate file, especially Office documents, spreadsheets, and slide decks; prefer your final response when that suffices. The user opens the current files; their contents are not copied.",
+diff --git a/snapshots/sdk/sdk.snapshot.ts b/snapshots/sdk/sdk.snapshot.ts
+index 9cb3dd06..16a81957 100644
+--- a/snapshots/sdk/sdk.snapshot.ts
++++ b/snapshots/sdk/sdk.snapshot.ts
+@@ -1356,6 +1356,7 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
+         expect(events.filter(event => event.type === 'request/header').map(event => event.data.reason)).toEqual(['initial', 'resume'])
+         const [created, resumed] = normalizedToolSchemas(parent.content, actualContext)
+         expect(resumed, 'tools of the resumed process').toEqual(created)
++        expect(created).not.toContainEqual(expect.objectContaining({ name: 'plugin_manager' }))
+         // The `sdk` profile's Host rows do not offer this tool; the standard preset's subagent row does.
+         expect(JSON.stringify(created)).toContain('"list_subagent_models"')
+         expect(events.filter(event => event.type === 'tool/result').map(event => event.data.message.isError)).toEqual([false])
+diff --git a/snapshots/sdk/team-default-enabled/tool-schemas.1.expected.json b/snapshots/sdk/team-default-enabled/tool-schemas.1.expected.json
+index 35d2a171..52ef98a8 100644
+--- a/snapshots/sdk/team-default-enabled/tool-schemas.1.expected.json
++++ b/snapshots/sdk/team-default-enabled/tool-schemas.1.expected.json
+@@ -351,7 +351,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+diff --git a/snapshots/sdk/team-default-enabled/tool-schemas.expected.json b/snapshots/sdk/team-default-enabled/tool-schemas.expected.json
+index 35d2a171..52ef98a8 100644
+--- a/snapshots/sdk/team-default-enabled/tool-schemas.expected.json
++++ b/snapshots/sdk/team-default-enabled/tool-schemas.expected.json
+@@ -351,7 +351,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+diff --git a/snapshots/session/headless.snapshot.ts b/snapshots/session/headless.snapshot.ts
+index bc5180ff..b65a9c78 100644
+--- a/snapshots/session/headless.snapshot.ts
++++ b/snapshots/session/headless.snapshot.ts
+@@ -1579,6 +1579,20 @@ describe('headless recorded-session snapshots', () => {
+             if (retainedToolInput !== undefined && primaryFixture !== undefined) {
+               verifyToolResultWriterParity(primaryFixture, actualLogs[0]!.content)
+             }
++            if (scenario.name === 'plugin-manager' || scenario.name === 'plugin-manager-mcp') {
++              const events = parseSessionLog(actualLogs[0]!.content)
++              const asks = events.filter(event => event.type === 'approval/asked')
++              expect(asks).toHaveLength(scenario.name === 'plugin-manager' ? 2 : 1)
++              for (const ask of asks) {
++                expect(ask.data.toolName).toBe('plugin_manager')
++                const decision = events.findIndex(event => event.type === 'approval/decided'
++                  && event.data.id === ask.data.id && event.data.outcome === 'allowed-once')
++                const success = events.findIndex(event => event.type === 'tool/result'
++                  && event.data.message.toolCallId === ask.data.callId && !event.data.message.isError)
++                expect(decision).toBeGreaterThan(events.indexOf(ask))
++                expect(success).toBeGreaterThan(decision)
++              }
++            }
+             if (scenario.name === 'plugin-manager-mcp' && mcpDemo !== undefined) {
+               const log = actualLogs[0]!.content
+               expect(log).toContain('mcp__demo__ping')
+diff --git a/snapshots/session/plugin-manager-mcp/cordis.snapshot.yml b/snapshots/session/plugin-manager-mcp/cordis.snapshot.yml
+index 1d007659..30c455c7 100644
+--- a/snapshots/session/plugin-manager-mcp/cordis.snapshot.yml
++++ b/snapshots/session/plugin-manager-mcp/cordis.snapshot.yml
+@@ -55,6 +55,13 @@
+ - id: tool-plugin-manager
+   disabled: false
+ 
++- insert:
++    - id: snapshot-toggle-approval
++      name: '../plugin-manager/approve-toggle.mjs'
++      config:
++        calls:
++          call_00_xLhr9wia3A5m7wuSRWwD0436: { action: set_plugin, target: 'include:demo', enabled: true }
++
+ - id: hmr
+   disabled: false
+   config:
+diff --git a/snapshots/session/plugin-manager-mcp/session.v4.jsonl b/snapshots/session/plugin-manager-mcp/session.v4.jsonl
+index 4ab1c97c..1c6c9421 100644
+--- a/snapshots/session/plugin-manager-mcp/session.v4.jsonl
++++ b/snapshots/session/plugin-manager-mcp/session.v4.jsonl
+@@ -1,28 +1,30 @@
+ {"type":"session","version":4,"id":"{{session:1}}","createdAt":1789533543993,"cwd":"{{cwd}}","isSeeded":false,"delegationDepth":0}
+-{"type":"permission/preset","data":{"preset":"danger-full-access"}}
+-{"type":"sandbox/mode","data":{"mode":"danger-full-access"}}
+-{"type":"approval/policy","data":{"policy":"never"}}
++{"type":"permission/preset","data":{"preset":"workspace-write"}}
++{"type":"sandbox/mode","data":{"mode":"workspace-write"}}
++{"type":"approval/policy","data":{"policy":"ask"}}
+ {"type":"agent/inbox/spliced","data":{"target":"next-turn","start":0,"inserted":[{"content":[{"type":"text","text":"Use plugin_manager with action set_plugin, target include:demo, enabled true to activate the configured MCP entry. Then call its newly discovered mcp__demo__ping tool and report the result. Do not use other tools."}],"source":{"kind":"user"},"role":"user","id":"{{message:1}}"}]}}
+ {"type":"turn/start","data":{"turn":1}}
+ {"type":"agent/inbox/spliced","data":{"target":"next-turn","start":0,"removedCount":1,"inserted":[]}}
+ {"type":"step/start","data":{"turn":1,"step":1}}
+ {"type":"system/message","data":{"turn":1,"step":1,"message":{"role":"system","content":[{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"}],"source":{"kind":"system-prompt","sections":[{"name":"harness:identity","order":-1000,"state":"active","contentIndex":0},{"name":"deployment:persona-prefix","order":0,"state":"active","contentIndex":1},{"name":"tool:bash","order":1000,"state":"active","contentIndex":2},{"name":"tool:read","order":1100,"state":"active","contentIndex":3},{"name":"tool:write","order":1200,"state":"active","contentIndex":4},{"name":"tool:edit","order":1300,"state":"active","contentIndex":5},{"name":"tool:apply_patch","order":1350,"state":"active","contentIndex":6},{"name":"tool:glob","order":1400,"state":"active","contentIndex":7},{"name":"tool:grep","order":1500,"state":"active","contentIndex":8},{"name":"tool:jobs","order":1600,"state":"active","contentIndex":9},{"name":"tool:web_search","order":2000,"state":"active","contentIndex":10},{"name":"tool:web_fetch","order":2100,"state":"active","contentIndex":11},{"name":"tool:goal","order":2400,"state":"active","contentIndex":12},{"name":"tool:workflow","order":2600,"state":"active","contentIndex":13},{"name":"tool:subagent","order":2800,"state":"active","contentIndex":14}]},"id":"{{message:2}}"}},"surfaceOp":"append"}
+ {"type":"user/message","data":{"content":[{"type":"text","text":"Use plugin_manager with action set_plugin, target include:demo, enabled true to activate the configured MCP entry. Then call its newly discovered mcp__demo__ping tool and report the result. Do not use other tools."}],"source":{"kind":"user"},"role":"user","id":"{{message:1}}"},"surfaceOp":"append"}
+-{"type":"user/message","data":{"content":[{"type":"text","text":"<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"{{cwd}}\".\n\nCurrent DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).\n\nYou are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names.\n</system-reminder>"}],"source":{"kind":"runtime-context","form":"snapshot","sections":[{"name":"working-directory:current","text":"Current working directory: \"{{cwd}}\"."},{"name":"sandbox:policy","text":"Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations."},{"name":"approval:policy","text":"Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."},{"name":"subagent:identity","text":"You are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names."}]},"role":"user","id":"{{message:3}}"},"surfaceOp":"append"}
++{"type":"user/message","data":{"content":[{"type":"text","text":"<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"{{cwd}}\".\n\nCurrent DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"{{cwd}}\". Some platform temporary areas may also be writable.\n\nApproval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.\n\nYou are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names.\n</system-reminder>"}],"source":{"kind":"runtime-context","form":"snapshot","sections":[{"name":"working-directory:current","text":"Current working directory: \"{{cwd}}\"."},{"name":"sandbox:policy","text":"Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"{{cwd}}\". Some platform temporary areas may also be writable."},{"name":"approval:policy","text":"Approval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed."},{"name":"subagent:identity","text":"You are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names."}]},"role":"user","id":"{{message:3}}"},"surfaceOp":"append"}
+ {"type":"request/header","data":{"header":{"config":{"provider":"deepseek-official","model":"deepseek-v4-flash","maxTokens":256000,"reasoningEffort":"max"},"adapterDefaults":{"reasoningEffort":true,"maxTokens":true},"tools":["apply_patch","bash","create_goal","edit","get_goal","glob","grep","job_kill","job_list","job_output","list_agents","plugin_manager","read","read_image","send_message","skill","subagent","subagent_fork","todo_write","update_goal","wait_agent","web_fetch","web_search","workflow","write"]},"reason":"initial"}}
+ {"type":"request/context","data":{"provider":"deepseek-official","model":"deepseek-v4-flash","contextWindow":1000000}}
+ {"type":"session/title","data":{"title":"Use plugin_manager with action set_plugi","messageSeqs":[8],"source":{"kind":"fallback"}}}
+ {"type":"assistant/message","data":{"turn":1,"step":1,"message":{"role":"assistant","content":[{"type":"reasoning","text":"The user wants me to activate a plugin via plugin_manager, then call an MCP tool. Let me do the plugin_manager call first.\n\nNote: they say \"Do not use other tools\" other than plugin_manager and the mcp tool. But I need to first enable it. Let's call plugin_manager set_plugin.\n\nLet me also list plugins first? The instruction says use plugin_manager with action set_plugin, target include:demo, enabled true. Let's just do that."},{"type":"tool-call","id":"call_00_xLhr9wia3A5m7wuSRWwD0436","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"target\": \"include:demo\", \"enabled\": true}"}],"source":{"kind":"model","provider":"deepseek-official","model":"deepseek-v4-flash","replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"75d99e21-1d47-4a33-bb88-340a1e84b749"},{"type":"tool-call"}]}},"id":"{{message:4}}"},"usage":{"inputTokens":7220,"outputTokens":174,"cacheReadTokens":0,"cacheWriteTokens":0,"totalTokens":7394},"stream":[{"type":"chunk","time":1789984418848,"chunk":{"type":"block-start","index":0,"blockType":"reasoning"}},{"type":"reasoning-chunks","time0":1789984418848,"index":0,"dt":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"texts":["The"," user"," wants"," me"," to"," activate"," a"," plugin"," via"," plugin","_manager",","," then"," call"," an"," M","CP"," tool","."," Let"," me"," do"," the"," plugin","_manager"," call"," first",".\n\n","Note",":"," they"," say"," \"","Do"," not"," use"," other"," tools","\""," other"," than"," plugin","_manager"," and"," the"," m","cp"," tool","."," But"," I"," need"," to"," first"," enable"," it","."," Let","'s"," call"," plugin","_manager"," set","_","plugin",".\n\n","Let"," me"," also"," list"," plugins"," first","?"," The"," instruction"," says"," use"," plugin","_manager"," with"," action"," set","_","plugin",","," target"," include",":","demo",","," enabled"," true","."," Let","'s"," just"," do"," that","."]},{"type":"chunk","time":1789984418849,"chunk":{"type":"block-end","index":0,"block":{"type":"reasoning","text":"The user wants me to activate a plugin via plugin_manager, then call an MCP tool. Let me do the plugin_manager call first.\n\nNote: they say \"Do not use other tools\" other than plugin_manager and the mcp tool. But I need to first enable it. Let's call plugin_manager set_plugin.\n\nLet me also list plugins first? The instruction says use plugin_manager with action set_plugin, target include:demo, enabled true. Let's just do that."}}},{"type":"chunk","time":1789984418849,"chunk":{"type":"block-start","index":1,"blockType":"tool-call"}},{"type":"tool-call-chunks","time0":1789984418849,"index":1,"dt":[],"id":"call_00_xLhr9wia3A5m7wuSRWwD0436","name":"plugin_manager","args":[""]},{"type":"tool-call-chunks","time0":1789984418849,"index":1,"dt":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"id":"call_00_xLhr9wia3A5m7wuSRWwD0436","args":["{","\"","action","\"",": ","\"","set","_","plugin","\"",", ","\"","target","\"",": ","\"","include",":","demo","\"",", ","\"","en","abled","\"",": ","true","}"]},{"type":"chunk","time":1789984418849,"chunk":{"type":"block-end","index":1,"block":{"type":"tool-call","id":"call_00_xLhr9wia3A5m7wuSRWwD0436","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"target\": \"include:demo\", \"enabled\": true}"}}},{"type":"chunk","time":1789984418849,"chunk":{"type":"usage","usage":{"inputTokens":7220,"outputTokens":174,"cacheReadTokens":0,"cacheWriteTokens":0,"totalTokens":7394}}},{"type":"chunk","time":1789984418849,"chunk":{"type":"finish","reason":{"kind":"tool-calls"},"replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"75d99e21-1d47-4a33-bb88-340a1e84b749"},{"type":"tool-call"}]}}}]},"surfaceOp":"append"}
+ {"type":"tool/call","data":{"turn":1,"step":1,"callId":"call_00_xLhr9wia3A5m7wuSRWwD0436","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"target\": \"include:demo\", \"enabled\": true}"}}
++{"type":"approval/asked","data":{"id":"{{approval:1}}","toolName":"plugin_manager","callId":"call_00_xLhr9wia3A5m7wuSRWwD0436","reason":"plugin_manager {\"action\":\"set_plugin\",\"target\":\"include:demo\",\"enabled\":true}. Profile changes persist across sessions; installed Host code runs outside the workspace sandbox."}}
++{"type":"approval/decided","data":{"id":"{{approval:1}}","outcome":"allowed-once"}}
+ {"type":"tool/result","data":{"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_xLhr9wia3A5m7wuSRWwD0436"},"toolCallId":"call_00_xLhr9wia3A5m7wuSRWwD0436","content":[{"type":"text","text":"{\"stage\":\"enable\",\"target\":\"include:demo\",\"enabled\":true,\"changed\":true,\"application\":\"applied\",\"warnings\":[]}"}],"isError":false,"id":"{{message:5}}"}},"sourceEventSeqs":[14],"surfaceOp":"append"}
+ {"type":"step/end","data":{"turn":1,"step":1}}
+ {"type":"step/start","data":{"turn":1,"step":2}}
+ {"type":"system/message","data":{"turn":1,"step":2,"message":{"role":"system","content":[{"type":"text","text":"{{system}}"}],"source":{"kind":"system-prompt","sections":[{"name":"mcp-resource-servers","order":3100,"state":"active","contentIndex":0}]},"id":"{{message:6}}"}},"surfaceOp":"append"}
+ {"type":"request/header","data":{"header":{"config":{"provider":"deepseek-official","model":"deepseek-v4-flash","maxTokens":256000,"reasoningEffort":"max"},"adapterDefaults":{"reasoningEffort":true,"maxTokens":true},"tools":["apply_patch","bash","create_goal","edit","get_goal","glob","grep","job_kill","job_list","job_output","list_agents","list_mcp_resource_templates","list_mcp_resources","mcp__demo__ping","plugin_manager","read","read_image","read_mcp_resource","send_message","skill","subagent","subagent_fork","todo_write","update_goal","wait_agent","web_fetch","web_search","workflow","write"]},"reason":"change"}}
+-{"type":"developer/message","data":{"turn":1,"step":2,"message":{"source":{"kind":"tool-registry"},"content":[{"type":"tool-addition","toolName":"list_mcp_resource_templates"},{"type":"tool-addition","toolName":"list_mcp_resources"},{"type":"tool-addition","toolName":"mcp__demo__ping"},{"type":"tool-addition","toolName":"read_mcp_resource"}],"role":"developer","id":"{{message:7}}"},"headerSeq":19},"surfaceOp":"append"}
++{"type":"developer/message","data":{"turn":1,"step":2,"message":{"source":{"kind":"tool-registry"},"content":[{"type":"tool-addition","toolName":"list_mcp_resource_templates"},{"type":"tool-addition","toolName":"list_mcp_resources"},{"type":"tool-addition","toolName":"mcp__demo__ping"},{"type":"tool-addition","toolName":"read_mcp_resource"}],"role":"developer","id":"{{message:7}}"},"headerSeq":21},"surfaceOp":"append"}
+ {"type":"assistant/message","data":{"turn":1,"step":2,"message":{"role":"assistant","content":[{"type":"reasoning","text":"The plugin was enabled. Now call mcp__demo__ping.\n\nWait — the tool was already listed in my tools before enabling. Let's call it anyway."},{"type":"tool-call","id":"call_00_miuKfLCTz5Cb38gdp8kK5186","name":"mcp__demo__ping","arguments":"{}"}],"source":{"kind":"model","provider":"deepseek-official","model":"deepseek-v4-flash","replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"b1ec1efe-4be6-4836-a10c-e5d6bfdce520"},{"type":"tool-call"}]}},"id":"{{message:8}}"},"usage":{"inputTokens":7035,"outputTokens":59,"cacheReadTokens":768,"cacheWriteTokens":0,"totalTokens":7862},"stream":[{"type":"chunk","time":1789984418998,"chunk":{"type":"block-start","index":0,"blockType":"reasoning"}},{"type":"reasoning-chunks","time0":1789984418998,"index":0,"dt":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"texts":["The"," plugin"," was"," enabled","."," Now"," call"," m","cp","__","demo","__","ping",".\n\n","Wait"," —"," the"," tool"," was"," already"," listed"," in"," my"," tools"," before"," enabling","."," Let","'s"," call"," it"," anyway","."]},{"type":"chunk","time":1789984418998,"chunk":{"type":"block-end","index":0,"block":{"type":"reasoning","text":"The plugin was enabled. Now call mcp__demo__ping.\n\nWait — the tool was already listed in my tools before enabling. Let's call it anyway."}}},{"type":"chunk","time":1789984418998,"chunk":{"type":"block-start","index":1,"blockType":"tool-call"}},{"type":"tool-call-chunks","time0":1789984418998,"index":1,"dt":[],"id":"call_00_miuKfLCTz5Cb38gdp8kK5186","name":"mcp__demo__ping","args":[""]},{"type":"tool-call-chunks","time0":1789984418998,"index":1,"dt":[],"id":"call_00_miuKfLCTz5Cb38gdp8kK5186","args":["{}"]},{"type":"chunk","time":1789984418998,"chunk":{"type":"block-end","index":1,"block":{"type":"tool-call","id":"call_00_miuKfLCTz5Cb38gdp8kK5186","name":"mcp__demo__ping","arguments":"{}"}}},{"type":"chunk","time":1789984418998,"chunk":{"type":"usage","usage":{"inputTokens":7035,"outputTokens":59,"cacheReadTokens":768,"cacheWriteTokens":0,"totalTokens":7862}}},{"type":"chunk","time":1789984418998,"chunk":{"type":"finish","reason":{"kind":"tool-calls"},"replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"b1ec1efe-4be6-4836-a10c-e5d6bfdce520"},{"type":"tool-call"}]}}}]},"surfaceOp":"append"}
+ {"type":"tool/call","data":{"turn":1,"step":2,"callId":"call_00_miuKfLCTz5Cb38gdp8kK5186","name":"mcp__demo__ping","arguments":"{}"}}
+-{"type":"tool/result","data":{"turn":1,"step":2,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_miuKfLCTz5Cb38gdp8kK5186"},"toolCallId":"call_00_miuKfLCTz5Cb38gdp8kK5186","content":[{"type":"text","text":"pong"}],"isError":false,"id":"{{message:9}}"}},"sourceEventSeqs":[22],"surfaceOp":"append"}
++{"type":"tool/result","data":{"turn":1,"step":2,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_miuKfLCTz5Cb38gdp8kK5186"},"toolCallId":"call_00_miuKfLCTz5Cb38gdp8kK5186","content":[{"type":"text","text":"pong"}],"isError":false,"id":"{{message:9}}"}},"sourceEventSeqs":[24],"surfaceOp":"append"}
+ {"type":"step/end","data":{"turn":1,"step":2}}
+ {"type":"step/start","data":{"turn":1,"step":3}}
+ {"type":"assistant/message","data":{"turn":1,"step":3,"message":{"role":"assistant","content":[{"type":"reasoning","text":""},{"type":"text","text":"Done.\n\n- `plugin_manager` → `set_plugin`, target `include:demo`, enabled `true`: `changed: true`, `application: \"applied\"`, no warnings.\n- `mcp__demo__ping` → returned `pong`."}],"source":{"kind":"model","provider":"deepseek-official","model":"deepseek-v4-flash","replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"b192fd4d-5258-4783-82d1-ece01c761f95"},{"type":"text"}]}},"id":"{{message:10}}"},"usage":{"inputTokens":196,"outputTokens":55,"cacheReadTokens":7680,"cacheWriteTokens":0,"totalTokens":7931},"stream":[{"type":"chunk","time":1789984419018,"chunk":{"type":"block-start","index":0,"blockType":"reasoning"}},{"type":"chunk","time":1789984419018,"chunk":{"type":"block-end","index":0,"block":{"type":"reasoning","text":""}}},{"type":"chunk","time":1789984419018,"chunk":{"type":"block-start","index":1,"blockType":"text"}},{"type":"text-chunks","time0":1789984419018,"index":1,"dt":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"texts":["Done",".\n\n","-"," `","plugin","_manager","`"," →"," `","set","_","plugin","`,"," target"," `","include",":","demo","`,"," enabled"," `","true","`:"," `","changed",":"," true","`,"," `","application",":"," \"","app","lied","\"","`,"," no"," warnings",".\n","-"," `","m","cp","__","demo","__","ping","`"," →"," returned"," `","p","ong","`."]},{"type":"chunk","time":1789984419018,"chunk":{"type":"block-end","index":1,"block":{"type":"text","text":"Done.\n\n- `plugin_manager` → `set_plugin`, target `include:demo`, enabled `true`: `changed: true`, `application: \"applied\"`, no warnings.\n- `mcp__demo__ping` → returned `pong`."}}},{"type":"chunk","time":1789984419018,"chunk":{"type":"usage","usage":{"inputTokens":196,"outputTokens":55,"cacheReadTokens":7680,"cacheWriteTokens":0,"totalTokens":7931}}},{"type":"chunk","time":1789984419018,"chunk":{"type":"finish","reason":{"kind":"stop"},"replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"b192fd4d-5258-4783-82d1-ece01c761f95"},{"type":"text"}]}}}]},"surfaceOp":"append"}
+diff --git a/snapshots/session/plugin-manager-mcp/snapshot.yml b/snapshots/session/plugin-manager-mcp/snapshot.yml
+index 18cf07d1..b76313ed 100644
+--- a/snapshots/session/plugin-manager-mcp/snapshot.yml
++++ b/snapshots/session/plugin-manager-mcp/snapshot.yml
+@@ -3,7 +3,7 @@ scenario: plugin-manager-mcp
+ profile: headless
+ composition: plugin-manager-mcp
+ recording: live
+-permission: danger-full-access
++permission: workspace-write
+ header:
+   class: plugin-manager-mcp
+   pin: true
+diff --git a/snapshots/session/plugin-manager-mcp/tool-schemas.expected.json b/snapshots/session/plugin-manager-mcp/tool-schemas.expected.json
+index f816d298..c2c6bb8d 100644
+--- a/snapshots/session/plugin-manager-mcp/tool-schemas.expected.json
++++ b/snapshots/session/plugin-manager-mcp/tool-schemas.expected.json
+@@ -249,7 +249,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+@@ -979,7 +979,7 @@
+       },
+       {
+         "name": "plugin_manager",
+-        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+         "parameters": {
+           "type": "object",
+           "properties": {
+diff --git a/snapshots/session/plugin-manager/cordis.snapshot.yml b/snapshots/session/plugin-manager/cordis.snapshot.yml
+index 906e59af..8106e535 100644
+--- a/snapshots/session/plugin-manager/cordis.snapshot.yml
++++ b/snapshots/session/plugin-manager/cordis.snapshot.yml
+@@ -54,3 +54,11 @@
+ 
+ - id: tool-plugin-manager
+   disabled: false
++
++- insert:
++    - id: snapshot-toggle-approval
++      name: './approve-toggle.mjs'
++      config:
++        calls:
++          call_00_XgwocGXnE4z5t7I5ENoS0769: { action: set_plugin, target: 'include:tool-todo', enabled: false }
++          call_00_8FDEYUdbLsc4vBZYHKUs0380: { action: set_plugin, enabled: true, target: 'include:tool-todo' }
+diff --git a/snapshots/session/plugin-manager/session.v4.jsonl b/snapshots/session/plugin-manager/session.v4.jsonl
+index f4a52baa..c47e0fe1 100644
+--- a/snapshots/session/plugin-manager/session.v4.jsonl
++++ b/snapshots/session/plugin-manager/session.v4.jsonl
+@@ -1,25 +1,29 @@
+ {"type":"session","version":4,"id":"{{session:1}}","createdAt":1789456219793,"cwd":"{{cwd}}","isSeeded":false,"delegationDepth":0}
+-{"type":"permission/preset","data":{"preset":"danger-full-access"}}
+-{"type":"sandbox/mode","data":{"mode":"danger-full-access"}}
+-{"type":"approval/policy","data":{"policy":"never"}}
++{"type":"permission/preset","data":{"preset":"workspace-write"}}
++{"type":"sandbox/mode","data":{"mode":"workspace-write"}}
++{"type":"approval/policy","data":{"policy":"ask"}}
+ {"type":"agent/inbox/spliced","data":{"target":"next-turn","start":0,"inserted":[{"content":[{"type":"text","text":"Use plugin_manager with action set_plugin, target include:tool-todo, and enabled false. Then call it again with enabled true. Do not use other tools. Finish by replying exactly PLUGIN_MANAGER_DONE."}],"source":{"kind":"user"},"role":"user","id":"{{message:1}}"}]}}
+ {"type":"turn/start","data":{"turn":1}}
+ {"type":"agent/inbox/spliced","data":{"target":"next-turn","start":0,"removedCount":1,"inserted":[]}}
+ {"type":"step/start","data":{"turn":1,"step":1}}
+ {"type":"system/message","data":{"turn":1,"step":1,"message":{"role":"system","content":[{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"},{"type":"text","text":"{{system}}"}],"source":{"kind":"system-prompt","sections":[{"name":"harness:identity","order":-1000,"state":"active","contentIndex":0},{"name":"deployment:persona-prefix","order":0,"state":"active","contentIndex":1},{"name":"tool:bash","order":1000,"state":"active","contentIndex":2},{"name":"tool:read","order":1100,"state":"active","contentIndex":3},{"name":"tool:write","order":1200,"state":"active","contentIndex":4},{"name":"tool:edit","order":1300,"state":"active","contentIndex":5},{"name":"tool:apply_patch","order":1350,"state":"active","contentIndex":6},{"name":"tool:glob","order":1400,"state":"active","contentIndex":7},{"name":"tool:grep","order":1500,"state":"active","contentIndex":8},{"name":"tool:jobs","order":1600,"state":"active","contentIndex":9},{"name":"tool:web_search","order":2000,"state":"active","contentIndex":10},{"name":"tool:web_fetch","order":2100,"state":"active","contentIndex":11},{"name":"tool:goal","order":2400,"state":"active","contentIndex":12},{"name":"tool:workflow","order":2600,"state":"active","contentIndex":13},{"name":"tool:subagent","order":2800,"state":"active","contentIndex":14}]},"id":"{{message:2}}"}},"surfaceOp":"append"}
+ {"type":"user/message","data":{"content":[{"type":"text","text":"Use plugin_manager with action set_plugin, target include:tool-todo, and enabled false. Then call it again with enabled true. Do not use other tools. Finish by replying exactly PLUGIN_MANAGER_DONE."}],"source":{"kind":"user"},"role":"user","id":"{{message:1}}"},"surfaceOp":"append"}
+-{"type":"user/message","data":{"content":[{"type":"text","text":"<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"{{cwd}}\".\n\nCurrent DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.\n\nApproval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).\n\nYou are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names.\n</system-reminder>"}],"source":{"kind":"runtime-context","form":"snapshot","sections":[{"name":"working-directory:current","text":"Current working directory: \"{{cwd}}\"."},{"name":"sandbox:policy","text":"Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations."},{"name":"approval:policy","text":"Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`)."},{"name":"subagent:identity","text":"You are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names."}]},"role":"user","id":"{{message:3}}"},"surfaceOp":"append"}
++{"type":"user/message","data":{"content":[{"type":"text","text":"<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"{{cwd}}\".\n\nCurrent DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"{{cwd}}\". Some platform temporary areas may also be writable.\n\nApproval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.\n\nYou are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names.\n</system-reminder>"}],"source":{"kind":"runtime-context","form":"snapshot","sections":[{"name":"working-directory:current","text":"Current working directory: \"{{cwd}}\"."},{"name":"sandbox:policy","text":"Current DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"{{cwd}}\". Some platform temporary areas may also be writable."},{"name":"approval:policy","text":"Approval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed."},{"name":"subagent:identity","text":"You are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names."}]},"role":"user","id":"{{message:3}}"},"surfaceOp":"append"}
+ {"type":"request/header","data":{"header":{"config":{"provider":"deepseek-official","model":"deepseek-v4-flash","maxTokens":256000,"reasoningEffort":"max"},"adapterDefaults":{"reasoningEffort":true,"maxTokens":true},"tools":"{{tools}}"},"reason":"initial"}}
+ {"type":"request/context","data":{"provider":"deepseek-official","model":"deepseek-v4-flash","contextWindow":1000000}}
+ {"type":"session/title","data":{"title":"Use plugin_manager with action set_plugi","messageSeqs":[8],"source":{"kind":"fallback"}}}
+ {"type":"assistant/message","data":{"turn":1,"step":1,"message":{"role":"assistant","content":[{"type":"reasoning","text":"The user wants me to call plugin_manager twice with the given parameters, then reply \"PLUGIN_MANAGER_DONE\". Let me make the calls. The first call with enabled false, then the second with enabled true. These are dependent in sequence (toggle off, then on), so I should do them sequentially — actually, the instruction says call it again after. Let me do them one at a time to be safe, since the second depends on the first having applied.\n\nActually the user says \"Do not use other tools\" — plugin_manager is fine. Let me make the first call."},{"type":"tool-call","id":"call_00_XgwocGXnE4z5t7I5ENoS0769","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"target\": \"include:tool-todo\", \"enabled\": false}"}],"source":{"kind":"model","provider":"deepseek-official","model":"deepseek-v4-flash","replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"14ac483b-5df3-4d50-9aac-43c9caa07684"},{"type":"tool-call"}]}},"id":"{{message:4}}"},"usage":{"inputTokens":7164,"outputTokens":199,"cacheReadTokens":0,"cacheWriteTokens":0,"totalTokens":7363},"stream":[{"type":"chunk","time":1789475683170,"chunk":{"type":"block-start","index":0,"blockType":"reasoning"}},{"type":"reasoning-chunks","time0":1789475683170,"index":0,"dt":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"texts":["The"," user"," wants"," me"," to"," call"," plugin","_manager"," twice"," with"," the"," given"," parameters",","," then"," reply"," \"","PL","UG","IN","_M","AN","AG","ER","_D","ONE","\"."," Let"," me"," make"," the"," calls","."," The"," first"," call"," with"," enabled"," false",","," then"," the"," second"," with"," enabled"," true","."," These"," are"," dependent"," in"," sequence"," (","toggle"," off",","," then"," on","),"," so"," I"," should"," do"," them"," sequentially"," —"," actually",","," the"," instruction"," says"," call"," it"," again"," after","."," Let"," me"," do"," them"," one"," at"," a"," time"," to"," be"," safe",","," since"," the"," second"," depends"," on"," the"," first"," having"," applied",".\n\n","Actually"," the"," user"," says"," \"","Do"," not"," use"," other"," tools","\""," —"," plugin","_manager"," is"," fine","."," Let"," me"," make"," the"," first"," call","."]},{"type":"chunk","time":1789475683171,"chunk":{"type":"block-end","index":0,"block":{"type":"reasoning","text":"The user wants me to call plugin_manager twice with the given parameters, then reply \"PLUGIN_MANAGER_DONE\". Let me make the calls. The first call with enabled false, then the second with enabled true. These are dependent in sequence (toggle off, then on), so I should do them sequentially — actually, the instruction says call it again after. Let me do them one at a time to be safe, since the second depends on the first having applied.\n\nActually the user says \"Do not use other tools\" — plugin_manager is fine. Let me make the first call."}}},{"type":"chunk","time":1789475683171,"chunk":{"type":"block-start","index":1,"blockType":"tool-call"}},{"type":"tool-call-chunks","time0":1789475683171,"index":1,"dt":[],"id":"call_00_XgwocGXnE4z5t7I5ENoS0769","name":"plugin_manager","args":[""]},{"type":"tool-call-chunks","time0":1789475683171,"index":1,"dt":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"id":"call_00_XgwocGXnE4z5t7I5ENoS0769","args":["{","\"","action","\"",": ","\"","set","_","plugin","\"",", ","\"","target","\"",": ","\"","include",":","tool","-t","odo","\"",", ","\"","en","abled","\"",": ","false","}"]},{"type":"chunk","time":1789475683171,"chunk":{"type":"block-end","index":1,"block":{"type":"tool-call","id":"call_00_XgwocGXnE4z5t7I5ENoS0769","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"target\": \"include:tool-todo\", \"enabled\": false}"}}},{"type":"chunk","time":1789475683171,"chunk":{"type":"usage","usage":{"inputTokens":7164,"outputTokens":199,"cacheReadTokens":0,"cacheWriteTokens":0,"totalTokens":7363}}},{"type":"chunk","time":1789475683171,"chunk":{"type":"finish","reason":{"kind":"tool-calls"},"replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"14ac483b-5df3-4d50-9aac-43c9caa07684"},{"type":"tool-call"}]}}}]},"surfaceOp":"append"}
+ {"type":"tool/call","data":{"turn":1,"step":1,"callId":"call_00_XgwocGXnE4z5t7I5ENoS0769","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"target\": \"include:tool-todo\", \"enabled\": false}"}}
++{"type":"approval/asked","data":{"id":"{{approval:1}}","toolName":"plugin_manager","callId":"call_00_XgwocGXnE4z5t7I5ENoS0769","reason":"plugin_manager {\"action\":\"set_plugin\",\"target\":\"include:tool-todo\",\"enabled\":false}. Profile changes persist across sessions; installed Host code runs outside the workspace sandbox."}}
++{"type":"approval/decided","data":{"id":"{{approval:1}}","outcome":"allowed-once"}}
+ {"type":"tool/result","data":{"turn":1,"step":1,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_XgwocGXnE4z5t7I5ENoS0769"},"toolCallId":"call_00_XgwocGXnE4z5t7I5ENoS0769","content":[{"type":"text","text":"{\"stage\":\"enable\",\"target\":\"include:tool-todo\",\"enabled\":false,\"changed\":true,\"application\":\"restart-required\",\"restartReason\":\"no-hmr\",\"warnings\":[],\"nextStep\":\"Tell the user to restart DSH to apply this change: this profile applies changes only at startup.\"}"}],"isError":false,"id":"{{message:5}}"}},"sourceEventSeqs":[14],"surfaceOp":"append"}
+ {"type":"step/end","data":{"turn":1,"step":1}}
+ {"type":"step/start","data":{"turn":1,"step":2}}
+ {"type":"assistant/message","data":{"turn":1,"step":2,"message":{"role":"assistant","content":[{"type":"reasoning","text":"Now the second call with enabled true."},{"type":"tool-call","id":"call_00_8FDEYUdbLsc4vBZYHKUs0380","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"enabled\": true, \"target\": \"include:tool-todo\"}"}],"source":{"kind":"model","provider":"deepseek-official","model":"deepseek-v4-flash","replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"4f20c714-9549-4b29-b0de-3e3bfb2d70e8"},{"type":"tool-call"}]}},"id":"{{message:6}}"},"usage":{"inputTokens":151,"outputTokens":85,"cacheReadTokens":7296,"cacheWriteTokens":0,"totalTokens":7532},"stream":[{"type":"chunk","time":1789475683202,"chunk":{"type":"block-start","index":0,"blockType":"reasoning"}},{"type":"reasoning-chunks","time0":1789475683202,"index":0,"dt":[0,0,0,0,0,0,0],"texts":["Now"," the"," second"," call"," with"," enabled"," true","."]},{"type":"chunk","time":1789475683202,"chunk":{"type":"block-end","index":0,"block":{"type":"reasoning","text":"Now the second call with enabled true."}}},{"type":"chunk","time":1789475683202,"chunk":{"type":"block-start","index":1,"blockType":"tool-call"}},{"type":"tool-call-chunks","time0":1789475683202,"index":1,"dt":[],"id":"call_00_8FDEYUdbLsc4vBZYHKUs0380","name":"plugin_manager","args":[""]},{"type":"tool-call-chunks","time0":1789475683202,"index":1,"dt":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"id":"call_00_8FDEYUdbLsc4vBZYHKUs0380","args":["{","\"","action","\"",": ","\"","set","_","plugin","\"",", ","\"","en","abled","\"",": ","true",", ","\"","target","\"",": ","\"","include",":","tool","-t","odo","\"","}"]},{"type":"chunk","time":1789475683202,"chunk":{"type":"block-end","index":1,"block":{"type":"tool-call","id":"call_00_8FDEYUdbLsc4vBZYHKUs0380","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"enabled\": true, \"target\": \"include:tool-todo\"}"}}},{"type":"chunk","time":1789475683202,"chunk":{"type":"usage","usage":{"inputTokens":151,"outputTokens":85,"cacheReadTokens":7296,"cacheWriteTokens":0,"totalTokens":7532}}},{"type":"chunk","time":1789475683202,"chunk":{"type":"finish","reason":{"kind":"tool-calls"},"replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"4f20c714-9549-4b29-b0de-3e3bfb2d70e8"},{"type":"tool-call"}]}}}]},"surfaceOp":"append"}
+ {"type":"tool/call","data":{"turn":1,"step":2,"callId":"call_00_8FDEYUdbLsc4vBZYHKUs0380","name":"plugin_manager","arguments":"{\"action\": \"set_plugin\", \"enabled\": true, \"target\": \"include:tool-todo\"}"}}
+-{"type":"tool/result","data":{"turn":1,"step":2,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_8FDEYUdbLsc4vBZYHKUs0380"},"toolCallId":"call_00_8FDEYUdbLsc4vBZYHKUs0380","content":[{"type":"text","text":"{\"stage\":\"enable\",\"target\":\"include:tool-todo\",\"enabled\":true,\"changed\":true,\"application\":\"restart-required\",\"restartReason\":\"no-hmr\",\"warnings\":[],\"nextStep\":\"Tell the user to restart DSH to apply this change: this profile applies changes only at startup.\"}"}],"isError":false,"id":"{{message:7}}"}},"sourceEventSeqs":[19],"surfaceOp":"append"}
++{"type":"approval/asked","data":{"id":"{{approval:2}}","toolName":"plugin_manager","callId":"call_00_8FDEYUdbLsc4vBZYHKUs0380","reason":"plugin_manager {\"action\":\"set_plugin\",\"enabled\":true,\"target\":\"include:tool-todo\"}. Profile changes persist across sessions; installed Host code runs outside the workspace sandbox."}}
++{"type":"approval/decided","data":{"id":"{{approval:2}}","outcome":"allowed-once"}}
++{"type":"tool/result","data":{"turn":1,"step":2,"message":{"role":"tool","source":{"kind":"tool","callId":"call_00_8FDEYUdbLsc4vBZYHKUs0380"},"toolCallId":"call_00_8FDEYUdbLsc4vBZYHKUs0380","content":[{"type":"text","text":"{\"stage\":\"enable\",\"target\":\"include:tool-todo\",\"enabled\":true,\"changed\":true,\"application\":\"restart-required\",\"restartReason\":\"no-hmr\",\"warnings\":[],\"nextStep\":\"Tell the user to restart DSH to apply this change: this profile applies changes only at startup.\"}"}],"isError":false,"id":"{{message:7}}"}},"sourceEventSeqs":[21],"surfaceOp":"append"}
+ {"type":"step/end","data":{"turn":1,"step":2}}
+ {"type":"step/start","data":{"turn":1,"step":3}}
+ {"type":"assistant/message","data":{"turn":1,"step":3,"message":{"role":"assistant","content":[{"type":"reasoning","text":""},{"type":"text","text":"PLUGIN_MANAGER_DONE"}],"source":{"kind":"model","provider":"deepseek-official","model":"deepseek-v4-flash","replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"f082a27e-1e6a-4a30-b674-1a229370cd70"},{"type":"text"}]}},"id":"{{message:8}}"},"usage":{"inputTokens":192,"outputTokens":10,"cacheReadTokens":7424,"cacheWriteTokens":0,"totalTokens":7626},"stream":[{"type":"chunk","time":1789475683228,"chunk":{"type":"block-start","index":0,"blockType":"reasoning"}},{"type":"chunk","time":1789475683228,"chunk":{"type":"block-end","index":0,"block":{"type":"reasoning","text":""}}},{"type":"chunk","time":1789475683228,"chunk":{"type":"block-start","index":1,"blockType":"text"}},{"type":"text-chunks","time0":1789475683228,"index":1,"dt":[0,0,0,0,0,0,0,0],"texts":["PL","UG","IN","_M","AN","AG","ER","_D","ONE"]},{"type":"chunk","time":1789475683228,"chunk":{"type":"block-end","index":1,"block":{"type":"text","text":"PLUGIN_MANAGER_DONE"}}},{"type":"chunk","time":1789475683228,"chunk":{"type":"usage","usage":{"inputTokens":192,"outputTokens":10,"cacheReadTokens":7424,"cacheWriteTokens":0,"totalTokens":7626}}},{"type":"chunk","time":1789475683228,"chunk":{"type":"finish","reason":{"kind":"stop"},"replayState":{"response":{"kind":"deepseek-messages","version":1,"model":"deepseek-v4-flash"},"blocks":[{"type":"reasoning","signature":"f082a27e-1e6a-4a30-b674-1a229370cd70"},{"type":"text"}]}}}]},"surfaceOp":"append"}
+diff --git a/snapshots/session/plugin-manager/snapshot.yml b/snapshots/session/plugin-manager/snapshot.yml
+index efe38221..7c5784de 100644
+--- a/snapshots/session/plugin-manager/snapshot.yml
++++ b/snapshots/session/plugin-manager/snapshot.yml
+@@ -3,7 +3,7 @@ scenario: plugin-manager
+ profile: headless
+ composition: plugin-manager
+ recording: live
+-permission: danger-full-access
++permission: workspace-write
+ header:
+   class: plugin-manager
+   pin: true
+diff --git a/snapshots/session/plugin-manager/tool-schemas.expected.json b/snapshots/session/plugin-manager/tool-schemas.expected.json
+index 65f2a745..2ca65756 100644
+--- a/snapshots/session/plugin-manager/tool-schemas.expected.json
++++ b/snapshots/session/plugin-manager/tool-schemas.expected.json
+@@ -249,7 +249,7 @@
+     },
+     {
+       "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
++      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+       "parameters": {
+         "type": "object",
+         "properties": {
+diff --git a/snapshots/web/fresh-round-trip/tool-schemas.expected.json b/snapshots/web/fresh-round-trip/tool-schemas.expected.json
+index b763a7fb..4b9f1acb 100644
+--- a/snapshots/web/fresh-round-trip/tool-schemas.expected.json
++++ b/snapshots/web/fresh-round-trip/tool-schemas.expected.json
+@@ -366,67 +366,6 @@
+         }
+       }
+     },
+-    {
+-      "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+-      "parameters": {
+-        "type": "object",
+-        "properties": {
+-          "action": {
+-            "type": "string",
+-            "description": "Management operation.",
+-            "enum": [
+-              "list_plugins",
+-              "list_bundles",
+-              "set_plugin",
+-              "set_bundle",
+-              "install_bundle",
+-              "remove_bundle",
+-              "list_version_exemptions",
+-              "set_version_exemption"
+-            ]
+-          },
+-          "target": {
+-            "type": "string",
+-            "description": "Plugin entry id, bundle package name, or installation spec, according to action. For an Official catalog entry, pass list_bundles installTarget.spec to install_bundle."
+-          },
+-          "enabled": {
+-            "type": "boolean",
+-            "description": "Required for set operations; defaults to true for installation. For set_version_exemption, true grants and false revokes."
+-          },
+-          "runtimeVersion": {
+-            "type": "string",
+-            "description": "For set_version_exemption: exact DSH version from list_version_exemptions. Target must be the manifest package-name@version, not an alias or version range."
+-          },
+-          "acceptRisk": {
+-            "type": "boolean",
+-            "description": "For granting an exemption: true only after warning the user about possible crashes and data loss and receiving explicit permission for this exact plugin/runtime pair. General installation permission is not enough."
+-          },
+-          "approvedBuilds": {
+-            "type": "array",
+-            "description": "For install_bundle: pass names from pendingBuilds only after the user explicitly approves running their install scripts in the conversation. This grants persistent permission for this profile.",
+-            "items": {
+-              "type": "string"
+-            }
+-          },
+-          "registry": {
+-            "type": "string",
+-            "description": "For install_bundle: the npm registry URL asked first, when the user names one; otherwise the configured registry is asked, and its configured fallbacks while a registry is unreachable."
+-          },
+-          "offset": {
+-            "type": "number",
+-            "description": "Zero-based list offset; defaults to 0."
+-          },
+-          "limit": {
+-            "type": "number",
+-            "description": "List page size, from 1 to 100; defaults to 25."
+-          }
+-        },
+-        "required": [
+-          "action"
+-        ]
+-      }
+-    },
+     {
+       "name": "present",
+       "description": "Declare existing files as final deliverables for the user. Hosts may show presented files only after your turn ends, so call it once the files are final. If the user needs to review files earlier, such as before a tool call that waits for their answer, link them in your message instead. Use it when the user needs a separate file, especially Office documents, spreadsheets, and slide decks; prefer your final response when that suffices. The user opens the current files; their contents are not copied.",
+diff --git a/snapshots/web/official-subagent-bundle/system-prompt.expected.md b/snapshots/web/official-subagent-bundle/system-prompt.expected.md
+index 296a14a2..a3f8a22b 100644
+--- a/snapshots/web/official-subagent-bundle/system-prompt.expected.md
++++ b/snapshots/web/official-subagent-bundle/system-prompt.expected.md
+@@ -172,7 +172,7 @@ interface ToolArgsMap {
+     /** Exact model id; requires provider. */
+     model?: string;
+   } & Record<string, JsonValue>;
+-  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
++  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
+   plugin_manager: {
+     /** Management operation. */
+     action: "list_plugins" | "list_bundles" | "set_plugin" | "set_bundle" | "install_bundle" | "remove_bundle" | "list_version_exemptions" | "set_version_exemption";
+diff --git a/snapshots/web/optional-string-editor/system-prompt.expected.md b/snapshots/web/optional-string-editor/system-prompt.expected.md
+index bbea5cf4..e31545c5 100644
+--- a/snapshots/web/optional-string-editor/system-prompt.expected.md
++++ b/snapshots/web/optional-string-editor/system-prompt.expected.md
+@@ -172,7 +172,7 @@ interface ToolArgsMap {
+     /** Exact model id; requires provider. */
+     model?: string;
+   } & Record<string, JsonValue>;
+-  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
++  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
+   plugin_manager: {
+     /** Management operation. */
+     action: "list_plugins" | "list_bundles" | "set_plugin" | "set_bundle" | "install_bundle" | "remove_bundle" | "list_version_exemptions" | "set_version_exemption";
+diff --git a/snapshots/web/ptc-round-scoped/system-prompt.expected.md b/snapshots/web/ptc-round-scoped/system-prompt.expected.md
+index 67eba2df..033fc5cd 100644
+--- a/snapshots/web/ptc-round-scoped/system-prompt.expected.md
++++ b/snapshots/web/ptc-round-scoped/system-prompt.expected.md
+@@ -172,7 +172,7 @@ interface ToolArgsMap {
+     /** Exact model id; requires provider. */
+     model?: string;
+   } & Record<string, JsonValue>;
+-  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
++  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
+   plugin_manager: {
+     /** Management operation. */
+     action: "list_plugins" | "list_bundles" | "set_plugin" | "set_bundle" | "install_bundle" | "remove_bundle" | "list_version_exemptions" | "set_version_exemption";
+diff --git a/snapshots/web/ptc-round/system-prompt.expected.md b/snapshots/web/ptc-round/system-prompt.expected.md
+index df79303d..31246f75 100644
+--- a/snapshots/web/ptc-round/system-prompt.expected.md
++++ b/snapshots/web/ptc-round/system-prompt.expected.md
+@@ -172,7 +172,7 @@ interface ToolArgsMap {
+     /** Exact model id; requires provider. */
+     model?: string;
+   } & Record<string, JsonValue>;
+-  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
++  /** List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Read-only listing requires danger-full-access permission or approval; every mutating action unconditionally requires explicit user approval even under danger-full-access. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one. */
+   plugin_manager: {
+     /** Management operation. */
+     action: "list_plugins" | "list_bundles" | "set_plugin" | "set_bundle" | "install_bundle" | "remove_bundle" | "list_version_exemptions" | "set_version_exemption";
+diff --git a/snapshots/web/session-send-message/tool-schemas.expected.json b/snapshots/web/session-send-message/tool-schemas.expected.json
+index 8767f328..a50ca75c 100644
+--- a/snapshots/web/session-send-message/tool-schemas.expected.json
++++ b/snapshots/web/session-send-message/tool-schemas.expected.json
+@@ -366,67 +366,6 @@
+         }
+       }
+     },
+-    {
+-      "name": "plugin_manager",
+-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Unmet DSH version requirements (engines.dsh, else DSH peer dependencies) block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+-      "parameters": {
+-        "type": "object",
+-        "properties": {
+-          "action": {
+-            "type": "string",
+-            "description": "Management operation.",
+-            "enum": [
+-              "list_plugins",
+-              "list_bundles",
+-              "set_plugin",
+-              "set_bundle",
+-              "install_bundle",
+-              "remove_bundle",
+-              "list_version_exemptions",
+-              "set_version_exemption"
+-            ]
+-          },
+-          "target": {
+-            "type": "string",
+-            "description": "Plugin entry id, bundle package name, or installation spec, according to action. For an Official catalog entry, pass list_bundles installTarget.spec to install_bundle."
+-          },
+-          "enabled": {
+-            "type": "boolean",
+-            "description": "Required for set operations; defaults to true for installation. For set_version_exemption, true grants and false revokes."
+-          },
+-          "runtimeVersion": {
+-            "type": "string",
+-            "description": "For set_version_exemption: exact DSH version from list_version_exemptions. Target must be the manifest package-name@version, not an alias or version range."
+-          },
+-          "acceptRisk": {
+-            "type": "boolean",
+-            "description": "For granting an exemption: true only after warning the user about possible crashes and data loss and receiving explicit permission for this exact plugin/runtime pair. General installation permission is not enough."
+-          },
+-          "approvedBuilds": {
+-            "type": "array",
+-            "description": "For install_bundle: pass names from pendingBuilds only after the user explicitly approves running their install scripts in the conversation. This grants persistent permission for this profile.",
+-            "items": {
+-              "type": "string"
+-            }
+-          },
+-          "registry": {
+-            "type": "string",
+-            "description": "For install_bundle: the npm registry URL asked first, when the user names one; otherwise the configured registry is asked, and its configured fallbacks while a registry is unreachable."
+-          },
+-          "offset": {
+-            "type": "number",
+-            "description": "Zero-based list offset; defaults to 0."
+-          },
+-          "limit": {
+-            "type": "number",
+-            "description": "List page size, from 1 to 100; defaults to 25."
+-          }
+-        },
+-        "required": [
+-          "action"
+-        ]
+-      }
+-    },
+     {
+       "name": "present",
+       "description": "Declare existing files as final deliverables for the user. Hosts may show presented files only after your turn ends, so call it once the files are final. If the user needs to review files earlier, such as before a tool call that waits for their answer, link them in your message instead. Use it when the user needs a separate file, especially Office documents, spreadsheets, and slide decks; prefer your final response when that suffices. The user opens the current files; their contents are not copied.",
+diff --git a/snapshots/session/plugin-manager/approve-toggle.mjs b/snapshots/session/plugin-manager/approve-toggle.mjs
+new file mode 100644
+index 00000000..3b8b8434
+--- /dev/null
++++ b/snapshots/session/plugin-manager/approve-toggle.mjs
+@@ -0,0 +1,14 @@
++/** One scripted decision per recorded plugin toggle, loaded only by the replay composition. */
++export const name = 'snapshot-toggle-approval'
++
++/** Route each exact recorded request through the usual approval audit events. */
++export function apply(ctx, { calls }) {
++  const pending = new Map(Object.entries(calls))
++  ctx.on('approval/request', async (request, next) => {
++    const args = pending.get(request.callId)
++    if (request.toolName !== 'plugin_manager' || !args
++      || !request.reason?.startsWith(`plugin_manager ${JSON.stringify(args)}. `)) return next()
++    pending.delete(request.callId)
++    return 'allowed-once'
++  })
++}

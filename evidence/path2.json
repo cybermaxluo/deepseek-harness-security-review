@@ -1,0 +1,20 @@
+{
+  "test": "path2-forge-cookie-rpc",
+  "observedAt": "2026-12-17T13:04:05Z",
+  "authority": "127.0.0.1:13086",
+  "secretBytes": 32,
+  "cookieNameSha256Derived": "dsh-auth-K1lvEm09MOX8XDeqjY-h4GvauykDed88RZ2UTdWKKng",
+  "results": {
+    "no_cookie_rpc": 401,
+    "bad_signature_rpc": 401,
+    "forged_cookie_rpc": 200,
+    "forged_rpc_ok": true,
+    "forged_default_preset": "workspace-write",
+    "forged_options": [
+      "read-only",
+      "workspace-write",
+      "danger-full-access"
+    ]
+  },
+  "verdict": "forged cookie is admitted as an Owner login and reaches the owner-only read RPC"
+}

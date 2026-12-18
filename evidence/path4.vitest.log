@@ -1,0 +1,52 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 $HOME/book/lean-dsh/deepseek-harness
+
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > uses the latest route and exactly the filtered logged input
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > scopes reused native call ids and started prefixes to one assistant step
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > retains inherited user authority and keeps child creation and parent messages subordinate
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > keeps ancestor creation prompts as facts across 2 nested forks
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > keeps ancestor creation prompts as facts across 3 nested forks
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > keeps a creation prompt without complete child identity as a fact: {}
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > keeps a creation prompt without complete child identity as a fact: {"origin":"subagent"}
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > drops compacted direct authorization and keeps its checkpoint evidence-only
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > opens each review with every message of the previous review when instructions load mid-session
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > presents revocation, replacement, and unresolved conflict for one reviewer decision
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > reconstructs empty and non-JSON native argument text exactly as the agent loop does
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > accepts only the six legal risk and decision forms without exposing risk
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > executes a reviewer-denied call only when the user answers 'allowed-once' with a grant
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > executes a reviewer-denied call only when the user answers 'rejected' with a grant
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > executes a reviewer-denied call only when the user answers 'cancelled' with a grant
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > keeps a downstream denial ahead of asking the user
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > fails every non-protocol result with its specific error instead of a denial
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > native review request > reports a non-Error reviewer failure by its string value
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > PTC and bypass semantics > reviews one started inner call from its binding schema and preserves the raw final deny reason
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > PTC and bypass semantics > scopes reused PTC root and sub-call ids to the open step
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > PTC and bypass semantics > does not review unscoped, non-Auto, or outer run_code executions
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > out-of-process delegation boundary > reviews the parent delegation before provider start without forwarding Auto permission state
+ ✓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > migrates live Auto Sessions when the integration restarts under an active root 9ms
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > preserves Auto while application shutdown drains a late reviewer allow
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > preserves Auto while application shutdown drains a late reviewer deny
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > preserves Auto while application shutdown drains a late reviewer failure
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > preserves caller-cancellation priority after a late 'allow'
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > preserves caller-cancellation priority after a late 'deny'
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > preserves caller-cancellation priority after a late 'failure'
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > migrates live sessions to Full access and cancels a late lifecycle allow before removal
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > migrates live sessions to Full access and cancels a late lifecycle deny before removal
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > migrates live sessions to Full access and cancels a late lifecycle failure before removal
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > closes Auto admission before migration observers can start another review
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > cancels an allowed review when disposal starts during a downstream guard
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > cleans an admitted call that caller cancellation finalizes without dispatch
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > reinstall restores Auto availability without re-enabling a migrated session
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > cancellation and integration teardown > publishes Auto without validating the preset table at load
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > logged-fact failures > fails closed for missing, ambiguous, or conflicting native facts
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > logged-fact failures > reviews a Session without a header directory using the deployment fallback
+ ↓ |thread-safe| packages/experimental/auto-review/tests/auto-review.spec.ts > logged-fact failures > fails closed for missing, ambiguous, or conflicting PTC facts
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 39 skipped (40)
+   Start at  20:51:30
+   Duration  751ms (transform 536ms, setup 30ms, import 645ms, tests 10ms, environment 0ms)
+

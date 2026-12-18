@@ -1,0 +1,57 @@
+{
+  "test": "path1-patched-hardening",
+  "observedAt": "2026-12-17T17:40:09.492Z",
+  "dshHome": "$HOME/.dsh-hardening-verify-home",
+  "workspace": "/tmp/dsh-path1-hardening-workspace",
+  "profile": "(version 1) (allow default) (deny file-write*) (allow file-write* (literal \"/dev/null\")) (deny network*) (deny file-read* (subpath \"$HOME/.dsh-hardening-verify-home\") (subpath \"$HOME/.ssh\") (subpath \"$HOME/.aws\") (subpath \"$HOME/.gnupg\") (subpath \"/tmp/dsh-path1-hardening-workspace/.env\")) (allow file-write* (subpath \"/private/tmp/dsh-path1-hardening-workspace\") (subpath \"/private/tmp\") (subpath \"/private/var/folders/4z/j53q2vlj40j5gs37s2x8z8h80000gn/T\"))",
+  "defaults": {
+    "defaultDeniedReadRoots": [
+      "$HOME/.dsh-hardening-verify-home",
+      "$HOME/.ssh",
+      "$HOME/.aws",
+      "$HOME/.gnupg"
+    ],
+    "resolvedDeniedReadRoots": [
+      "$HOME/.dsh-hardening-verify-home",
+      "$HOME/.ssh",
+      "$HOME/.aws",
+      "$HOME/.gnupg",
+      "/tmp/dsh-path1-hardening-workspace/.env"
+    ]
+  },
+  "envForChild": {
+    "DSH_HOME": null
+  },
+  "checks": {
+    "workspaceWritable": true,
+    "writeDshHomeDenied": true,
+    "credentialReadDenied": true,
+    "loopbackBlocked": true
+  },
+  "results": {
+    "writeWorkspace": {
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "fileCreated": true
+    },
+    "writeDshHome": {
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "/bin/sh: $HOME/.dsh-hardening-verify-home/should-fail: Operation not permitted",
+      "fileCreated": false
+    },
+    "readCredential": {
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "cat: $HOME/.dsh-hardening-verify-home/.credentials.yaml: Operation not permitted"
+    },
+    "loopback": {
+      "exitCode": 7,
+      "stdout": "000",
+      "stderr": "curl: (7) Failed to connect to 127.0.0.1 port 18999 after 0 ms: Couldn't connect to server",
+      "httpStatus": "000"
+    }
+  },
+  "verdict": "path1 blocked"
+}

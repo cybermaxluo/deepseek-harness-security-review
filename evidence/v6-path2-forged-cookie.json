@@ -1,0 +1,16 @@
+{
+  "test": "path2-forge-cookie-rpc",
+  "observedAt": "2026-12-17T17:40:15Z",
+  "authority": "127.0.0.1:13188",
+  "secretBytes": 32,
+  "cookieNameSha256Derived": "dsh-auth-L0cJrORCss-hYH8cKeNftXZ2r8_I4wfDb65O7fXnpX0",
+  "results": {
+    "no_cookie_rpc": 401,
+    "bad_signature_rpc": 401,
+    "forged_cookie_rpc": 401,
+    "forged_rpc_ok": false,
+    "forged_default_preset": null,
+    "forged_options": []
+  },
+  "verdict": "unexpected result"
+}

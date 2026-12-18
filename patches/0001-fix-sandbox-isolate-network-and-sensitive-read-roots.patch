@@ -1,0 +1,1186 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Max <186616@gmail.com>
+Date: Thu, 17 Dec 2026 21:32:51 +0800
+Subject: [PATCH v6 1/5] fix(sandbox): isolate network and sensitive read roots
+ and omit DSH_HOME when confined
+
+---
+diff --git a/docs/subsystems/sandbox.md b/docs/subsystems/sandbox.md
+index 24c6a358..105480eb 100644
+--- a/docs/subsystems/sandbox.md
++++ b/docs/subsystems/sandbox.md
+@@ -69,6 +69,18 @@ interface SandboxExecutionPolicy {
+    * for agentless calls, which fall back to per-call backend state.
+    */
+   sessionId?: SessionId
++  /**
++   * Network isolation policy for confined processes. Defaults to `'none'`
++   * (block outbound and loopback network access); `'full'` permits host
++   * network access. Backends without OS network isolation advertise `partial`.
++   */
++  networkAccess?: 'none' | 'full'
++  /**
++   * Absolute paths to mask. Defaults to the workspace's top-level `.env` and
++   * {@link defaultDeniedReadRoots} (`$DSH_HOME`, `~/.ssh`, `~/.aws`, `~/.gnupg`).
++   * An explicit list replaces the defaults. An empty array disables read masks.
++   */
++  deniedReadRoots?: readonly string[]
+ }
+ ```
+ 
+diff --git a/docs/subsystems/sandbox.zh.md b/docs/subsystems/sandbox.zh.md
+index 8863b11f..f36fa70c 100644
+--- a/docs/subsystems/sandbox.zh.md
++++ b/docs/subsystems/sandbox.zh.md
+@@ -69,6 +69,18 @@ interface SandboxExecutionPolicy {
+    * for agentless calls, which fall back to per-call backend state.
+    */
+   sessionId?: SessionId
++  /**
++   * Network isolation policy for confined processes. Defaults to `'none'`
++   * (block outbound and loopback network access); `'full'` permits host
++   * network access. Backends without OS network isolation advertise `partial`.
++   */
++  networkAccess?: 'none' | 'full'
++  /**
++   * Absolute paths to mask. Defaults to the workspace's top-level `.env` and
++   * {@link defaultDeniedReadRoots} (`$DSH_HOME`, `~/.ssh`, `~/.aws`, `~/.gnupg`).
++   * An explicit list replaces the defaults. An empty array disables read masks.
++   */
++  deniedReadRoots?: readonly string[]
+ }
+ ```
+ 
+diff --git a/docs/subsystems/shell.i18n.yaml b/docs/subsystems/shell.i18n.yaml
+index 7616aaab..a32226db 100644
+--- a/docs/subsystems/shell.i18n.yaml
++++ b/docs/subsystems/shell.i18n.yaml
+@@ -6,8 +6,8 @@
+   en: c9aba02120c42608
+   zh: f76b6b9745015993
+ /shell-executor/managed-shell-environment-namespace:
+-  en: f04b6ee0f2ec23d5
+-  zh: 8c3104d8ce6c70e6
++  en: c1574f6f549964e2
++  zh: de0a640e94b0447a
+ /shell-executor/request-vs-spec-the-resolve-split:
+   en: a4f7d0ff18dce0c6
+   zh: d956cc599948fae8
+diff --git a/docs/subsystems/shell.md b/docs/subsystems/shell.md
+index fadedd0c..bbfd8408 100644
+--- a/docs/subsystems/shell.md
++++ b/docs/subsystems/shell.md
+@@ -10,6 +10,8 @@ Source: [`packages/shell/shell/src/types.ts`](../../packages/shell/shell/src/typ
+ 
+ `DSH_*` variables are Harness-owned child-process facts. The model-facing bash tool collects them through `ctx.shellEnv` and passes them through `ShellExecRequest.dshEnv`; the subprocess service removes inherited `DSH_*` names before merging the current snapshot. The `DshEnvironmentKey`/`DshEnvironment` vocabulary is owned by the [subprocess seam](subprocess.md) and re-exported by `dsh-shell`.
+ 
++The optional `CollectOptions` argument to `ctx.shellEnv.collect` controls host facts. Bash and PowerShell pass `{ confined: true }` for confined calls to omit `DSH_HOME`.
++
+ ## Request vs. spec: the `resolve()` split
+ 
+ The seam separates the **model-/plugin-facing request** (optional `workdir`/`timeoutMs`/`stdoutMaxBytes`, filled from config or request policy) from the **fully-resolved spec** the executor acts on (those fields required). The tool layer calls `ctx.shell.resolve(request)` between them (the repo's "explicit > implicit at package boundaries" rule); a `ShellExecSpec` carries resolved values.
+@@ -316,9 +318,10 @@ register(contributor: BashEnvContributor): () => void
+ /**
+  * Build the trusted `DSH_*` snapshot for one shell tool execution.
+  * @param execution - the current tool execution.
++ * @param options - confinement options; omit `DSH_HOME` when running inside a sandbox.
+  * @returns an immutable environment overlay containing built-ins and current contributions.
+  */
+-collect(execution: ToolExecution): DshEnvironment
++collect(execution: ToolExecution, options?: CollectOptions): DshEnvironment
+ 
+ /**
+  * Enumerate plugin-contributed variables without executing their resolvers.
+diff --git a/docs/subsystems/shell.zh.md b/docs/subsystems/shell.zh.md
+index a02dc303..67a980bc 100644
+--- a/docs/subsystems/shell.zh.md
++++ b/docs/subsystems/shell.zh.md
+@@ -10,6 +10,8 @@ shell 执行 seam 由 [dsh-shell](../../packages/shell/shell) 在 `ctx.shell` 
+ 
+ `DSH_*` 变量是归 Harness 所有的子进程事实。面向模型的 bash 工具通过 `ctx.shellEnv` 收集它们，再经由 `ShellExecRequest.dshEnv` 传递；子进程服务在合并当前快照之前会移除继承而来的 `DSH_*` 名称。`DshEnvironmentKey`／`DshEnvironment` 词汇归[子进程 seam](subprocess.zh.md)所有，由 `dsh-shell` 重导出。
+ 
++`ctx.shellEnv.collect` 的可选参数 `CollectOptions` 控制宿主信息的注入。Bash 和 PowerShell 在受限执行时传入 `{ confined: true }`，从而省略 `DSH_HOME`。
++
+ ## 请求与规格：`resolve()` 拆分
+ 
+ 该 seam 将**面向模型/插件的请求**（`workdir`/`timeoutMs`/`stdoutMaxBytes` 可选，由配置或请求策略补全）与执行器实际使用的**完全解析后的 spec**（这些字段均为必填）分开。工具层在二者之间调用 `ctx.shell.resolve(request)`（仓库的「包边界处显式优于隐式」规则）；`ShellExecSpec` 携带的是已解析的值。
+@@ -316,9 +318,10 @@ register(contributor: BashEnvContributor): () => void
+ /**
+  * Build the trusted `DSH_*` snapshot for one shell tool execution.
+  * @param execution - the current tool execution.
++ * @param options - confinement options; omit `DSH_HOME` when running inside a sandbox.
+  * @returns an immutable environment overlay containing built-ins and current contributions.
+  */
+-collect(execution: ToolExecution): DshEnvironment
++collect(execution: ToolExecution, options?: CollectOptions): DshEnvironment
+ 
+ /**
+  * Enumerate plugin-contributed variables without executing their resolvers.
+diff --git a/packages/sandbox/sandbox-local/README.i18n.yaml b/packages/sandbox/sandbox-local/README.i18n.yaml
+index 6ba293cd..3483f4cd 100644
+--- a/packages/sandbox/sandbox-local/README.i18n.yaml
++++ b/packages/sandbox/sandbox-local/README.i18n.yaml
+@@ -24,8 +24,8 @@
+   en: 5d5ac6aaea69b3db
+   zh: 8049d91463b6347d
+ /deepseek-ai-dsh-sandbox-local/use-this-package/confined-execution-and-enforcement:
+-  en: 01ce6bf628fb869f
+-  zh: f5c014e68b41854f
++  en: cd801f119f435f1b
++  zh: 5143050e547cf722
+ /deepseek-ai-dsh-sandbox-local/use-this-package/failures-and-recovery:
+   en: 3859a87c6122a1bf
+   zh: 55d7be15527f0347
+@@ -54,8 +54,8 @@
+   en: e290ccc9b3c92c08
+   zh: 469589ac12cdadab
+ /deepseek-ai-dsh-sandbox-local/known-limitations-and-deferred-work:
+-  en: c4fd6fc8acb85d78
+-  zh: a0c552115e072418
++  en: 86c1914497e4613a
++  zh: c37364dbd8429284
+ /deepseek-ai-dsh-sandbox-local/known-limitations-and-deferred-work/dev-note:
+   en: 620ffac670e74f75
+   zh: 34ec391f8636389f
+diff --git a/packages/sandbox/sandbox-local/README.md b/packages/sandbox/sandbox-local/README.md
+index a749f3fd..7c8739eb 100644
+--- a/packages/sandbox/sandbox-local/README.md
++++ b/packages/sandbox/sandbox-local/README.md
+@@ -50,9 +50,9 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
+ 
+ ### Confined execution and enforcement
+ 
+-The provider's `describe()` method reports the selected built-in runner and its enforcement level without wrapping argv or starting a probe. Sole-candidate platform chains are known immediately; multi-rung chains stay undescribed until a confinement request selects a rung. An operator-supplied `runnerCommand` has no built-in runner identity and reports no description.
++The provider's `describe()` method reports the selected built-in runner and its default-policy enforcement level without wrapping argv or starting a probe. Sole-candidate platform chains are known immediately; multi-rung chains stay undescribed until a confinement request selects a rung. An operator-supplied `runnerCommand` has no built-in runner identity and reports no description.
+ 
+-With the provider mounted, a command runs under the mode you resolve per call. Enforcement is a reported fact, not a promise: `full` means the backend governs every promised file effect, while `partial` means it governs only a subset — the Windows ACL rung (hard-link, unconfined-read, and AppContainer-ACL boundaries) and older Landlock ABIs are the current partial cases, so a consumer that requires an absolute boundary can reject or surface them. Denied file effects surface through the backend's denial dialect, and a runner that fails before executing the command reports a structured runner-failure signature.
++`confine()` reports `partial` when the requested policy exceeds the backend’s capabilities. Landlock and Windows ACL provide partial coverage under the defaults. Consumers that require full isolation must check each result before starting a command.
+ 
+ ### Failures and recovery
+ 
+@@ -134,7 +134,7 @@ These limits define when the provider is a poor fit or needs special operational
+ 
+ - **Windows extra roots** — Additional directory grants apply to the harness `write` and `edit` tools only. PowerShell, terminals, PTC, and other sandboxed processes retain workspace and private-temp access under `workspace-write`. Extra grants do not change their ACLs or block their execution.
+ - **Windows ACL enforcement is partial** — NTFS hard links alias one file object across workspace and external paths, reads stay unconfined, and a tree another AppContainer tool has ACL'd with a package SID is unreadable to the Low-integrity child. The provider reports `enforcement: 'partial'` rather than overstating that boundary as full.
+-- **Landlock may be partial** — older supported kernel ABIs confine only the access classes they expose, reported as `enforcement: 'partial'` rather than overstated as full.
++- **Landlock covers writes only.** Read masks and network isolation require another backend. With both disabled, the kernel ABI determines the reported coverage.
+ - **Seatbelt depends on deprecated `sandbox-exec`** — macOS still ships it, but this provider cannot replace or probe that private policy engine if Apple removes it.
+ - **Runner selection is cached for the provider lifetime** — installing, removing, or repairing a runner requires reloading the plugin before selection changes.
+ - **`runnerCommand` is an operator assertion** — a configured custom runner skips functional probes and is assumed to implement the bwrap-compatible profile honestly; if it is itself a Bash script, its interpreter startup runs before that script applies confinement.
+diff --git a/packages/sandbox/sandbox-local/README.zh.md b/packages/sandbox/sandbox-local/README.zh.md
+index acb0145a..d5185812 100644
+--- a/packages/sandbox/sandbox-local/README.zh.md
++++ b/packages/sandbox/sandbox-local/README.zh.md
+@@ -50,9 +50,9 @@ kind: "package-reference"
+ 
+ ### 受限执行与强制执行
+ 
+-提供方的 `describe()` 方法报告选中的内置 runner 及其强制执行等级，不包装 argv，也不启动探测。单候选平台链立即可知；多候选链在受限执行请求选定档位之前保持未描述。运维方提供的 `runnerCommand` 没有内置 runner 身份，因此不报告描述。
++提供方的 `describe()` 方法报告选中的内置 runner 及其在默认策略下的强制执行等级，不包装 argv，也不启动探测。单候选平台链立即可知；多候选链在受限执行请求选定档位之前保持未描述。运维方提供的 `runnerCommand` 没有内置 runner 身份，因此不报告描述。
+ 
+-挂载提供方后，命令在你逐调用解析的模式下运行。强制执行是报告的事实，而非承诺：`full` 表示后端管辖模式承诺的每个文件操作，`partial` 表示它只管辖子集——Windows ACL 档（硬链接、读取不受限与 AppContainer ACL 边界）与较旧的 Landlock ABI 是当前的部分强制执行情形，因此需要绝对边界的消费方可以拒绝或向上暴露它们。被拒绝的文件操作通过后端的拒绝方言呈现，执行命令前失败的 runner 会报告结构化的 runner 失败签名。
++当请求的策略超出后端能力时，`confine()` 会返回 `partial`。默认策略下 Landlock 和 Windows ACL 仅能实施部分限制。需要完整隔离的调用方必须在启动命令前检查每次调用的结果。
+ 
+ ### 失败与恢复
+ 
+@@ -134,7 +134,7 @@ Windows 档为每个工作区保留一个确定性写入 SID 和常驻 ACE，同
+ 
+ - **Windows 额外根目录**——额外目录授权仅适用于 Harness 的 `write` 与 `edit` 工具。PowerShell、终端、PTC 及其他受沙箱限制的进程在 `workspace-write` 下保留工作区与私有临时目录访问权限。额外授权不修改其 ACL，也不阻塞其执行。
+ - **Windows ACL 只能实现部分强制执行**——NTFS 硬链接会使工作区路径与外部路径指向同一个文件对象，读取仍不受限，且被其他 AppContainer 工具以包 SID 标记过的目录树对 Low 完整性子进程不可读。提供方报告 `enforcement: 'partial'`，而不会把该边界夸大为完整强制执行。
+-- **Landlock 可能只实现部分强制执行**——较旧且受支持的内核 ABI 只能限制自身公开的访问类别，因此报告 `enforcement: 'partial'`，不会夸大为完整强制执行。
++- **Landlock 仅限制写入**。读取遮蔽和网络隔离需要其他后端。两者都关闭时，覆盖程度取决于内核 ABI。
+ - **Seatbelt 依赖已弃用的 `sandbox-exec`**——macOS 仍会提供它，但若 Apple 移除该私有策略引擎，该提供方无法替换或探测。
+ - **runner 选择在提供方生命周期内缓存**——安装、移除或修复 runner 后，必须重载插件才能改变选择。
+ - **`runnerCommand` 是操作方断言**——配置的自定义 runner 会跳过功能探测，并假定它诚实实现与 bwrap 兼容的 profile；如果它本身是 Bash 脚本，其解释器启动发生在该脚本施加约束之前。
+diff --git a/packages/sandbox/sandbox-local/src/index.ts b/packages/sandbox/sandbox-local/src/index.ts
+index 440f9834..88f46a56 100644
+--- a/packages/sandbox/sandbox-local/src/index.ts
++++ b/packages/sandbox/sandbox-local/src/index.ts
+@@ -160,6 +160,14 @@ export interface SandboxInternals {
+ /** The chain's verdict: which runner confines, and how completely it enforces. */
+ type SelectedRunner = { runner: SandboxRunner; enforcement: SandboxEnforcement }
+ 
++/** The probe describes the kernel ABI. Diagnostics use the default policy, independent of earlier calls. */
++function policyEnforcement(selected: SelectedRunner, policy?: SandboxPolicy): SandboxEnforcement {
++  if (selected.runner === 'landlock' && (policy?.networkAccess !== 'full' || policy.deniedReadRoots?.length !== 0)) {
++    return 'partial'
++  }
++  return selected.enforcement
++}
++
+ /** One live session/workspace pair's private temp directory and capability. */
+ interface AclTempCapability {
+   dir: string
+@@ -356,7 +364,7 @@ export class LocalSandboxProvider extends SandboxProvider {
+     const runnerArgv = this.runnerArgv(selected.runner, policy)
+     return Promise.resolve<ConfinedArgv>({
+       argv: [...runnerArgv, '--', ...argv],
+-      enforcement: selected.enforcement,
++      enforcement: policyEnforcement(selected, policy),
+       denialSignatures: DENIAL_SIGNATURES[selected.runner],
+       runnerFailureRules: RUNNER_FAILURE_RULES[selected.runner],
+     })
+@@ -368,7 +376,7 @@ export class LocalSandboxProvider extends SandboxProvider {
+    * confinement request selects a rung; an operator-supplied runner has no
+    * built-in runner identity, so it reports no description.
+    * @param signal - cancellation before reporting the current selection.
+-   * @returns the selected runner and enforcement, or `undefined` while unknown, unavailable, or operator-configured.
++   * @returns the runner and default-policy enforcement, or `undefined` while unknown, unavailable, or operator-configured.
+    */
+   override describe(signal?: AbortSignal): Promise<SandboxBackendDescription | undefined> {
+     return Promise.resolve().then(() => {
+@@ -376,12 +384,12 @@ export class LocalSandboxProvider extends SandboxProvider {
+       if (this.runnerCommand !== undefined) return undefined
+       if (this.selectedRunner === 'unavailable') return undefined
+       if (this.selectedRunner !== undefined) {
+-        return { runner: this.selectedRunner.runner, enforcement: this.selectedRunner.enforcement }
++        return { runner: this.selectedRunner.runner, enforcement: policyEnforcement(this.selectedRunner) }
+       }
+       const chain = this.internals.chain ?? PLATFORM_CHAINS[this.internals.platform ?? process.platform] ?? []
+       if (chain.length !== 1) return undefined
+       const runner = chain[0] as SandboxRunner
+-      return { runner, enforcement: STATIC_ENFORCEMENT[runner] }
++      return { runner, enforcement: policyEnforcement({ runner, enforcement: STATIC_ENFORCEMENT[runner] }) }
+     })
+   }
+ 
+diff --git a/packages/sandbox/sandbox-local/src/profiles.ts b/packages/sandbox/sandbox-local/src/profiles.ts
+index 319b1b2b..683247d7 100644
+--- a/packages/sandbox/sandbox-local/src/profiles.ts
++++ b/packages/sandbox/sandbox-local/src/profiles.ts
+@@ -6,7 +6,7 @@
+  */
+ 
+ import { grantArgs as landlockGrantArgs } from '@deepseek-ai/node-addon-system/landlock-run'
+-import { workspaceWritableRoots, writableRoots } from '@deepseek-ai/dsh-sandbox'
++import { deniedReadRoots, workspaceWritableRoots, writableRoots } from '@deepseek-ai/dsh-sandbox'
+ import type { SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
+ 
+ /**
+@@ -39,6 +39,13 @@ function sbplString(path: string): string {
+  */
+ export function seatbeltProfileArgs(policy: SandboxPolicy): string[] {
+   const forms = ['(version 1)', '(allow default)', '(deny file-write*)', `(allow file-write* (literal ${sbplString('/dev/null')}))`]
++  if (policy.networkAccess !== 'full') {
++    forms.push('(deny network*)')
++  }
++  const deniedReads = deniedReadRoots(policy)
++  if (deniedReads.length > 0) {
++    forms.push(`(deny file-read* ${deniedReads.map(root => `(subpath ${sbplString(root)})`).join(' ')})`)
++  }
+   const roots = writableRoots(policy)
+   if (roots.length > 0) {
+     forms.push(`(allow file-write* ${roots.map(root => `(subpath ${sbplString(root)})`).join(' ')})`)
+diff --git a/packages/sandbox/sandbox-local/tests/landlock.e2e.ts b/packages/sandbox/sandbox-local/tests/landlock.e2e.ts
+index a3543a10..a6c3e273 100644
+--- a/packages/sandbox/sandbox-local/tests/landlock.e2e.ts
++++ b/packages/sandbox/sandbox-local/tests/landlock.e2e.ts
+@@ -19,8 +19,8 @@ import { checkExtraWrites, checkRedirectedRoot } from './extra-roots.ts'
+ 
+ const probe = spawnSync(launcherPath(), ['--probe'], { timeout: 5_000, encoding: 'utf8' })
+ const landlockUsable = probe.status === 0
+-/** The running kernel's enforcement level, from the launcher's probe report — every wrap below must carry exactly this. */
+-const enforcement = /partially enforced/.test(probe.stdout ?? '') ? 'partial' : 'full'
++/** Kernel coverage for the file-write policy alone. */
++const writeEnforcement = /partially enforced/.test(probe.stdout ?? '') ? 'partial' : 'full'
+ 
+ let ctx: Context | undefined
+ const tempDirs: string[] = []
+@@ -59,15 +59,28 @@ describe.skipIf(!landlockUsable)('sandbox-local: real Landlock confinement throu
+   it('rejects a directory grant redirected by a confined command', async () => {
+     await checkRedirectedRoot(await provider(), tempDir)
+   })
+-  it('read-only denies a write — the file must NOT exist, the wrap reports the probed enforcement', async () => {
++  it('denies a write and reports partial coverage for the default policy', async () => {
+     const workdir = await tempDir(tmpdir())
+     const sandbox = await provider()
+     const { result, enforcement: wrapped } = await runConfined(sandbox, `echo hi > ${workdir}/denied.txt`, { mode: 'read-only', workspaceRoot: workdir })
+     expect(result.status).not.toBe(0)
+-    expect(wrapped).toBe(enforcement)
++    expect(wrapped).toBe('partial')
++    expect(await sandbox.describe()).toEqual({ runner: 'landlock', enforcement: 'partial' })
+     expect(existsSync(join(workdir, 'denied.txt'))).toBe(false)
+   })
+ 
++  it('reports the probed write coverage when both additional restrictions are disabled', async () => {
++    const workspaceRoot = await tempDir(tmpdir())
++    const sandbox = await provider()
++    const { result, enforcement } = await runConfined(sandbox, `echo hi > ${workspaceRoot}/denied.txt`, {
++      mode: 'read-only', workspaceRoot, networkAccess: 'full', deniedReadRoots: [],
++    })
++    expect(result.status).not.toBe(0)
++    expect(existsSync(join(workspaceRoot, 'denied.txt'))).toBe(false)
++    expect(enforcement).toBe(writeEnforcement)
++    expect(await sandbox.describe()).toEqual({ runner: 'landlock', enforcement: 'partial' })
++  })
++
+   it('read-only keeps the tree readable/executable and /dev/null writable', async () => {
+     const workdir = await tempDir(tmpdir())
+     const sandbox = await provider()
+diff --git a/packages/sandbox/sandbox-local/tests/local.spec.ts b/packages/sandbox/sandbox-local/tests/local.spec.ts
+index 94a0daaf..4f54b6b5 100644
+--- a/packages/sandbox/sandbox-local/tests/local.spec.ts
++++ b/packages/sandbox/sandbox-local/tests/local.spec.ts
+@@ -9,12 +9,12 @@
+ 
+ import { spawnSync } from 'node:child_process'
+ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+-import { tmpdir } from 'node:os'
+-import { join } from 'node:path'
++import { homedir, tmpdir } from 'node:os'
++import { join, resolve } from 'node:path'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { Context } from '@deepseek-ai/cordis'
+ import { LAUNCHER_FAILURE_EXIT } from '@deepseek-ai/node-addon-system/landlock-run'
+-import { SANDBOX_UNAVAILABLE, SandboxUnavailableError } from '@deepseek-ai/dsh-sandbox'
++import { SANDBOX_UNAVAILABLE, SandboxUnavailableError, deniedReadRoots } from '@deepseek-ai/dsh-sandbox'
+ import type { SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
+ import {
+   LocalSandboxProvider,
+@@ -70,10 +70,27 @@ function fakeSeatbeltExec(status: number): string {
+   return exec
+ }
+ 
+-/** The seatbelt read-only profile — every seatbelt profile starts with these forms. */
+-const SEATBELT_RO_PROFILE = '(version 1) (allow default) (deny file-write*) (allow file-write* (literal "/dev/null"))'
++/** The seatbelt read-only profile — denies writes (except /dev/null), network, and default credential reads. */
++function expectedSeatbeltRoProfile(policy: SandboxPolicy = RO): string {
++  const denied = deniedReadRoots(policy)
++  const denyReads = denied.length > 0
++    ? ` (deny file-read* ${denied.map(root => `(subpath "${root}")`).join(' ')})`
++    : ''
++  const denyNet = policy.networkAccess === 'full' ? '' : ' (deny network*)'
++  return `(version 1) (allow default) (deny file-write*) (allow file-write* (literal "/dev/null"))${denyNet}${denyReads}`
++}
+ 
+ describe('profile dialects', () => {
++  it.each([RO, WW])('protects the workspace environment file and credential roots by default in $mode', (policy) => {
++    const home = homedir()
++    const state = process.env.DSH_HOME?.trim() ? resolve(process.env.DSH_HOME) : join(home, '.dsh')
++    const masks = deniedReadRoots(policy)
++    for (const path of [state, join(home, '.ssh'), join(home, '.aws'), join(home, '.gnupg'), join(policy.workspaceRoot, '.env')]) {
++      expect(masks).toContain(path)
++    }
++    expect(deniedReadRoots({ ...policy, deniedReadRoots: [] })).toEqual([])
++  })
++
+   it('landlock read-only: readable tree plus a writable /dev/null, nothing else', () => {
+     // /dev/null specifically, NOT /dev: a whole-/dev grant would let confined
+     // commands write real host paths beneath it (/dev/shm) under read-only.
+@@ -96,11 +113,14 @@ describe('profile dialects', () => {
+   it('read-only ignores extra roots in the landlock and seatbelt dialects', () => {
+     const policy: SandboxPolicy = { mode: 'read-only', workspaceRoot: '/ws', additionalWritableRoots: ['/extra'] }
+     expect(landlockProfileArgs(policy)).toEqual(['--ro', '/', '--rw', '/dev/null'])
+-    expect(seatbeltProfileArgs(policy)).toEqual(['-p', SEATBELT_RO_PROFILE])
++    expect(seatbeltProfileArgs(policy)).toEqual(['-p', expectedSeatbeltRoProfile(policy)])
+   })
+ 
+-  it('seatbelt read-only: allow-default with every file write denied except the /dev/null literal', () => {
+-    expect(seatbeltProfileArgs(RO)).toEqual(['-p', SEATBELT_RO_PROFILE])
++  it('seatbelt read-only: allow-default with file writes, network, and default credential reads denied', () => {
++    expect(seatbeltProfileArgs(RO)).toEqual(['-p', expectedSeatbeltRoProfile(RO)])
++    expect(seatbeltProfileArgs({ ...RO, networkAccess: 'full', deniedReadRoots: [] })).toEqual([
++      '-p', '(version 1) (allow default) (deny file-write*) (allow file-write* (literal "/dev/null"))',
++    ])
+   })
+ 
+   it('seatbelt workspace-write: one more allow for the canonicalized workspace root, /tmp, and the user temp dir', () => {
+@@ -111,7 +131,7 @@ describe('profile dialects', () => {
+     // where they resolve to the same directory.
+     const roots = [...new Set(['/ws', realpathSync('/tmp'), realpathSync(tmpdir())])]
+     const allow = `(allow file-write* ${roots.map(root => `(subpath "${root}")`).join(' ')})`
+-    expect(seatbeltProfileArgs(WW)).toEqual(['-p', `${SEATBELT_RO_PROFILE} ${allow}`])
++    expect(seatbeltProfileArgs(WW)).toEqual(['-p', `${expectedSeatbeltRoProfile(WW)} ${allow}`])
+   })
+ 
+   it('seatbelt workspace-write grants every explicit extra root', () => {
+@@ -209,7 +229,7 @@ describe('the platform chains', () => {
+     const confined = await sandbox.confine(['bash', '-c', 'echo hi'], WW)
+     expect(confined).toEqual({
+       argv: [launcher, ...landlockProfileArgs(WW), '--', 'bash', '-c', 'echo hi'],
+-      enforcement: 'full',
++      enforcement: 'partial',
+       denialSignatures: ['permission denied'],
+       runnerFailureRules: [{
+         allowedExitCodes: [LAUNCHER_FAILURE_EXIT],
+@@ -331,9 +351,10 @@ describe('the platform chains', () => {
+ })
+ 
+ describe('the default landlock probe (launcher CLI contract)', () => {
+-  it('parses a fully-enforced probe report as full enforcement', async () => {
++  it('parses a fully-enforced probe report as full when no read/network exclusions are requested, and partial otherwise', async () => {
+     const { sandbox } = await setup({}, { platform: 'linux', probeBwrap: () => false, landlockLauncher: fakeLauncher() })
+-    expect((await sandbox.confine(['true'], RO)).enforcement).toBe('full')
++    expect((await sandbox.confine(['true'], { ...RO, networkAccess: 'full', deniedReadRoots: [] })).enforcement).toBe('full')
++    expect((await sandbox.confine(['true'], RO)).enforcement).toBe('partial')
+   })
+ 
+   it('parses a partially-enforced (older-ABI) probe report as partial enforcement', async () => {
+@@ -374,7 +395,7 @@ describe('probeTimeoutMs config', () => {
+       { probeTimeoutMs: 15_000 },
+       { platform: 'linux', probeBwrap: () => false, landlockLauncher: launcher },
+     )
+-    expect((await patient.sandbox.confine(['true'], RO)).enforcement).toBe('full')
++    expect((await patient.sandbox.confine(['true'], { ...RO, networkAccess: 'full', deniedReadRoots: [] })).enforcement).toBe('full')
+ 
+     const impatient = await setup(
+       { probeTimeoutMs: 250 },
+@@ -579,3 +600,14 @@ describe('backend description', () => {
+     expect(probeBwrap).not.toHaveBeenCalled()
+   })
+ })
++
++it('acceptance: Landlock diagnostics agree with the default confined policy', async () => {
++  const { sandbox } = await setup({}, { platform: 'linux', probeBwrap: () => false, probeLandlock: () => 'full' })
++  const confined = await sandbox.confine(['true'], RO)
++  expect(confined.enforcement).toBe('partial')
++  expect(await sandbox.describe()).toEqual({ runner: 'landlock', enforcement: confined.enforcement })
++  expect((await sandbox.confine(['true'], { ...RO, networkAccess: 'full' })).enforcement).toBe('partial')
++  expect((await sandbox.confine(['true'], { ...RO, deniedReadRoots: [] })).enforcement).toBe('partial')
++  expect((await sandbox.confine(['true'], { ...RO, networkAccess: 'full', deniedReadRoots: [] })).enforcement).toBe('full')
++  expect(await sandbox.describe()).toEqual({ runner: 'landlock', enforcement: 'partial' })
++})
+diff --git a/packages/sandbox/sandbox-local/tests/seatbelt.e2e.ts b/packages/sandbox/sandbox-local/tests/seatbelt.e2e.ts
+index 53aaff1d..fc16947c 100644
+--- a/packages/sandbox/sandbox-local/tests/seatbelt.e2e.ts
++++ b/packages/sandbox/sandbox-local/tests/seatbelt.e2e.ts
+@@ -1,4 +1,5 @@
+-import { execFileSync, spawnSync } from 'node:child_process'
++import { createServer } from 'node:http'
++import { execFile, execFileSync, spawnSync } from 'node:child_process'
+ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+ import { mkdtemp, rm } from 'node:fs/promises'
+ import { homedir, tmpdir } from 'node:os'
+@@ -178,4 +179,81 @@ describe.skipIf(!seatbeltUsable)('sandbox-local: real Seatbelt confinement throu
+     expect(readOnly.result.status).not.toBe(0)
+     expect(existsSync(join(gitDir, 'denied.txt'))).toBe(false)
+   })
++
++  it.each(['read-only', 'workspace-write'] as const)('keeps ordinary files readable but protects the project .env in %s', async (mode) => {
++    const sandbox = await provider()
++    const workspaceRoot = await tempDir(homedir())
++    const policy = { mode, workspaceRoot }
++    const ordinary = join(workspaceRoot, 'ordinary')
++    const env = join(workspaceRoot, '.env')
++    writeFileSync(ordinary, 'ordinary')
++    writeFileSync(env, 'fixture')
++    const allowed = await runConfined(sandbox, `cat ${quote(ordinary)}`, policy)
++    expect(allowed.result.status).toBe(0)
++    expect(allowed.result.stdout).toBe('ordinary')
++    const denied = await runConfined(sandbox, `cat ${quote(env)}`, policy)
++    expect(denied.result.status).toBe(1)
++    expect(denied.result.stdout).toBe('')
++    expect(denied.result.stderr).toMatch(/operation not permitted|permission denied/iu)
++  })
++
++  it('denies reading files inside deniedReadRoots and blocks loopback network access by default', async () => {
++    const workdir = await tempDir(homedir())
++    const secretDir = await tempDir(homedir())
++    const secretFile = join(secretDir, '.credentials.yaml')
++    writeFileSync(secretFile, 'secret-token-value\n')
++
++    const server = createServer((_req, res) => {
++      res.writeHead(200)
++      res.end('loopback-ok')
++    })
++    await new Promise<void>((resolve) => {
++      server.listen(0, '127.0.0.1', resolve)
++    })
++    const address = server.address()
++    if (address === null || typeof address === 'string') throw new Error('Expected TCP port')
++    const url = `http://127.0.0.1:${address.port}/`
++
++    try {
++      const sandbox = await provider()
++      const readDenied = await runConfined(sandbox, `cat ${quote(secretFile)}`, {
++        mode: 'workspace-write',
++        workspaceRoot: workdir,
++        deniedReadRoots: [secretDir],
++      })
++      expect(readDenied.result.status).not.toBe(0)
++      expect(readDenied.result.stdout).toBe('')
++      expect(readDenied.result.stderr.toLowerCase()).toContain('operation not permitted')
++
++      const runAsync = async (command: string, policy: SandboxPolicy): Promise<number> => {
++        const confined = await sandbox.confine(['bash', '-c', command], policy)
++        return new Promise((resolve) => {
++          execFile(confined.argv[0] as string, confined.argv.slice(1), { timeout: 10_000 }, (error) => {
++            if (error === null) { resolve(0); return }
++            resolve(typeof error.code === 'number' ? error.code : 1)
++          })
++        })
++      }
++      const probeScript = `fetch('${url}').then(r => process.exit(r.ok ? 0 : 2)).catch(() => process.exit(7))`
++      expect(await runAsync(`${quote(process.execPath)} -e ${quote(probeScript)}`, {
++        mode: 'workspace-write',
++        workspaceRoot: workdir,
++        deniedReadRoots: [secretDir],
++      })).toBe(7)
++
++      expect(await runAsync(`${quote(process.execPath)} -e ${quote(probeScript)}`, {
++        mode: 'workspace-write',
++        workspaceRoot: workdir,
++        deniedReadRoots: [secretDir],
++        networkAccess: 'full',
++      })).toBe(0)
++    } finally {
++      await new Promise<void>((resolve, reject) => {
++        server.close((error) => {
++          if (error) reject(error)
++          else resolve()
++        })
++      })
++    }
++  })
+ })
+diff --git a/packages/sandbox/sandbox/README.i18n.yaml b/packages/sandbox/sandbox/README.i18n.yaml
+index ecb7a694..16e732bc 100644
+--- a/packages/sandbox/sandbox/README.i18n.yaml
++++ b/packages/sandbox/sandbox/README.i18n.yaml
+@@ -24,8 +24,8 @@
+   en: c5540889017b6a7f
+   zh: 679bfbd5254bf92d
+ /deepseek-ai-dsh-sandbox/use-this-package/modes-and-enforcement:
+-  en: d3c906ddb4c47cbc
+-  zh: d264b9103e3566d6
++  en: cc9b419d3f07df7d
++  zh: 412ab58a813117a5
+ /deepseek-ai-dsh-sandbox/use-this-package/describing-the-selected-backend:
+   en: 19732b5d80000274
+   zh: 5c51131ff1961b5e
+@@ -90,8 +90,8 @@
+   en: ea21ed3a768ed4b8
+   zh: 8e2f396a6875420e
+ /deepseek-ai-dsh-sandbox/known-limitations-and-deferred-work:
+-  en: 63ff67b6fd13b4b0
+-  zh: 6c8efa9ee99ea9bf
++  en: b3d061bac40f97b3
++  zh: 776cc978a0449c3f
+ /deepseek-ai-dsh-sandbox/known-limitations-and-deferred-work/dev-note:
+   en: cc273320f6a1beaf
+   zh: 5c57a312ddc50651
+diff --git a/packages/sandbox/sandbox/README.md b/packages/sandbox/sandbox/README.md
+index 457f9939..76849234 100644
+--- a/packages/sandbox/sandbox/README.md
++++ b/packages/sandbox/sandbox/README.md
+@@ -59,7 +59,7 @@ The mode names the file effects a command may perform; enforcement completeness
+ | `workspace-write` | Allows writes under the workspace root, additional roots where supported, and a backend-defined temp area |
+ | `danger-full-access` | Bypasses confinement; the consumer spawns its original argv |
+ 
+-Enforcement is reported per call: `full` means the backend governs every promised file effect, while `partial` means an active backend or older kernel ABI governs only a subset — the Windows ACL rung and older Landlock ABIs are the current partial cases, so a consumer that requires the absolute boundary can reject or surface them.
++On local backends, `confine()` reports enforcement for the requested policy. `describe()` reports default-policy coverage. Seatbelt and Bubblewrap mask host credential paths and the workspace root’s `.env` and isolate the network by default. An explicit `deniedReadRoots` list replaces those masks. An empty list disables them. `networkAccess: "full"` permits host networking.
+ 
+ ### Describing the selected backend
+ 
+@@ -176,7 +176,7 @@ Append-only; escalation text follows the retained prefix and does not invalidate
+ 
+ These limits define when the seam is a poor fit or needs special operational care. They are current package constraints, not a general sandbox comparison or a task backlog.
+ 
+-- **File effects are the whole policy vocabulary** — the seam expresses no network, process, syscall, device, or credential restrictions.
++- **Backend coverage varies.** Check `enforcement` before relying on a particular policy. A partial backend cannot enforce every requested restriction.
+ - **Same-world confinement only** — containers, microVMs, and remote execution require replacing capability implementations rather than adding a provider here.
+ - **Denial reporting is a stderr dialect** — the seam returns backend signatures instead of a typed runtime denial channel, so consumers that need classification infer it from the child process's output.
+ - **Runner diagnostics are in-band** — exit status plus stderr evidence cannot prove which process wrote a matching line, so a confined child that deliberately mimics its runner can cause a false availability or diagnostic attribution; this cannot bypass confinement, and an out-of-band runner-status channel is deferred.
+diff --git a/packages/sandbox/sandbox/README.zh.md b/packages/sandbox/sandbox/README.zh.md
+index cab130b5..ef3b4545 100644
+--- a/packages/sandbox/sandbox/README.zh.md
++++ b/packages/sandbox/sandbox/README.zh.md
+@@ -59,7 +59,7 @@ kind: "package-reference"
+ | `workspace-write` | 允许写入工作区根目录、受支持的额外根目录及后端定义的临时区域 |
+ | `danger-full-access` | 绕过隔离；消费方直接 spawn 原始 argv |
+ 
+-强制执行逐调用报告：`full` 表示后端管辖模式承诺的每个文件操作，`partial` 表示活动后端或较旧的内核 ABI 只管辖子集——Windows ACL 档与较旧的 Landlock ABI 是当前的部分强制执行情形，需要绝对边界的消费方可以拒绝或向上暴露它们。
++本地后端的 `confine()` 报告本次调用的策略覆盖程度，`describe()` 报告默认策略的覆盖程度。Seatbelt 与 Bubblewrap 默认隔离网络并遮蔽宿主凭据路径和工作区根目录的 `.env`。显式提供的 `deniedReadRoots` 会替换默认列表，空列表会关闭遮蔽。`networkAccess: "full"` 允许使用宿主网络。
+ 
+ ### 描述选中的后端
+ 
+@@ -176,7 +176,7 @@ sandbox mode "<mode>" is requested but no sandbox backend is usable on this host
+ 
+ 这些限制说明该 seam 何时不合适，或何时需要特别运维。它们是当前包约束，不是通用沙箱对比或任务积压。
+ 
+-- **文件操作是完整的策略词汇**——该 seam 不表达网络、进程、系统调用、设备或凭据限制。
++- **后端覆盖范围不同。** 依赖特定策略前需检查 `enforcement`。标记为 `partial` 的后端无法执行全部限制。
+ - **只支持与宿主共享文件系统和内核的限制**——容器、microVM 与远程执行需要替换能力实现，而不是在此添加提供方。
+ - **拒绝报告是一种 stderr 方言**——该 seam 返回后端签名，而非类型化运行时拒绝通道，需要分类的消费方必须从子进程输出推断。
+ - **Runner 诊断使用带内通道**——退出状态与 stderr 证据无法证明匹配行由哪个进程写入，因此故意模仿 runner 的受限子进程可能造成错误的可用性或诊断归因；这无法绕过隔离，带外 runner 状态通道暂缓实现。
+diff --git a/packages/sandbox/sandbox/src/index.ts b/packages/sandbox/sandbox/src/index.ts
+index fcc92e16..0a1da018 100644
+--- a/packages/sandbox/sandbox/src/index.ts
++++ b/packages/sandbox/sandbox/src/index.ts
+@@ -28,7 +28,7 @@ export type {
+   EscalationRequest,
+   SandboxEscalationErrorCode,
+ } from './escalation.ts'
+-export { canonicalPath, workspaceWritableRoots, writableRoots, SandboxInvalidRootError } from './roots.ts'
++export { canonicalPath, defaultDeniedReadRoots, deniedReadRoots, workspaceWritableRoots, writableRoots, SandboxInvalidRootError } from './roots.ts'
+ export { remoteSandboxPolicy } from './remote-policy.ts'
+ 
+ /**
+@@ -74,6 +74,18 @@ export interface SandboxExecutionPolicy {
+    * for agentless calls, which fall back to per-call backend state.
+    */
+   sessionId?: SessionId
++  /**
++   * Network isolation policy for confined processes. Defaults to `'none'`
++   * (block outbound and loopback network access); `'full'` permits host
++   * network access. Backends without OS network isolation advertise `partial`.
++   */
++  networkAccess?: 'none' | 'full'
++  /**
++   * Absolute paths to mask. Defaults to the workspace's top-level `.env` and
++   * {@link defaultDeniedReadRoots} (`$DSH_HOME`, `~/.ssh`, `~/.aws`, `~/.gnupg`).
++   * An explicit list replaces the defaults. An empty array disables read masks.
++   */
++  deniedReadRoots?: readonly string[]
+ }
+ 
+ /**
+diff --git a/packages/sandbox/sandbox/src/roots.ts b/packages/sandbox/sandbox/src/roots.ts
+index ace319bf..9a8ea83f 100644
+--- a/packages/sandbox/sandbox/src/roots.ts
++++ b/packages/sandbox/sandbox/src/roots.ts
+@@ -14,8 +14,8 @@
+  */
+ 
+ import { realpathSync, statSync } from 'node:fs'
+-import { tmpdir } from 'node:os'
+-import { relative } from 'node:path'
++import { homedir, tmpdir } from 'node:os'
++import { join, relative, resolve } from 'node:path'
+ import { HarnessError } from '@deepseek-ai/dsh-error'
+ import type { SandboxExecutionPolicy } from './index.ts'
+ 
+@@ -104,3 +104,34 @@ export function writableRoots(policy: SandboxExecutionPolicy): string[] {
+   if (policy.mode !== 'workspace-write') return []
+   return [...new Set([...workspaceWritableRoots(policy), canonicalPath('/tmp'), canonicalPath(tmpdir())])]
+ }
++
++/**
++ * Default host credential and Harness state directories hidden from confined
++ * processes when {@link SandboxExecutionPolicy.deniedReadRoots} is omitted.
++ * @returns absolute host paths covering `$DSH_HOME` and common user key stores.
++ */
++export function defaultDeniedReadRoots(): string[] {
++  const home = homedir()
++  const dshHome = process.env.DSH_HOME && process.env.DSH_HOME.trim().length > 0
++    ? resolve(process.env.DSH_HOME)
++    : join(home, '.dsh')
++  return [dshHome, join(home, '.ssh'), join(home, '.aws'), join(home, '.gnupg')]
++}
++
++/**
++ * The canonical, deduplicated roots a confined execution must not read.
++ * The default covers host credentials and the workspace's top-level `.env`.
++ * An explicit list replaces the defaults, including an empty list.
++ * @param policy - the execution policy whose denied read roots are resolved.
++ * @returns deduplicated canonical (and original symlink) paths to deny.
++ */
++export function deniedReadRoots(policy: SandboxExecutionPolicy): string[] {
++  const raw = policy.deniedReadRoots ?? [...defaultDeniedReadRoots(), join(policy.workspaceRoot, '.env')]
++  const resolved = new Set<string>()
++  for (const root of raw) {
++    if (root.length === 0) continue
++    resolved.add(canonicalPath(root))
++    resolved.add(root)
++  }
++  return [...resolved]
++}
+diff --git a/packages/shell/bash-sandbox/tests/landlock.e2e.ts b/packages/shell/bash-sandbox/tests/landlock.e2e.ts
+index 81e4fc1d..8a1714c2 100644
+--- a/packages/shell/bash-sandbox/tests/landlock.e2e.ts
++++ b/packages/shell/bash-sandbox/tests/landlock.e2e.ts
+@@ -39,8 +39,8 @@ function start(x: { execute(spec: ShellExecSpec): Promise<ShellExecution> }, spe
+ 
+ const probe = spawnSync(launcherPath(), ['--probe'], { timeout: 5_000, encoding: 'utf8' })
+ const landlockUsable = probe.status === 0
+-/** The kernel's enforcement level from the probe report — stamped facts below must match it. */
+-const enforcement = /partially enforced/.test(probe.stdout ?? '') ? 'partial' : 'full'
++/** Landlock covers only the write portion of the default policy. */
++const enforcement = 'partial'
+ 
+ let ctx: Context | undefined
+ const tempDirs: string[] = []
+@@ -70,6 +70,21 @@ async function sandboxedBash(workspace: string, mode: 'read-only' | 'workspace-w
+ }
+ 
+ describe.skipIf(!landlockUsable)('bash-sandbox: real Landlock confinement through ctx.shell', () => {
++  it('reports kernel write coverage for an explicit write-only policy override', async () => {
++    const workspaceRoot = await tempDir(tmpdir())
++    const bash = await sandboxedBash(workspaceRoot, 'read-only')
++    const result = await run(bash, bash.resolve({
++      command: `echo hi > ${workspaceRoot}/denied.txt`,
++      sandboxPolicy: { mode: 'read-only', workspaceRoot, networkAccess: 'full', deniedReadRoots: [] },
++    }))
++    expect(result.exitCode).not.toBe(0)
++    expect(existsSync(join(workspaceRoot, 'denied.txt'))).toBe(false)
++    expect(result.sandbox).toEqual({
++      mode: 'read-only', denied: true,
++      enforcement: /partially enforced/.test(probe.stdout ?? '') ? 'partial' : 'full',
++    })
++  })
++
+   it('read-only denies a write — the file must NOT exist, the result carries denial + enforcement facts', async () => {
+     const workdir = await tempDir(tmpdir())
+     const bash = await sandboxedBash(workdir, 'read-only')
+@@ -110,11 +125,11 @@ describe.skipIf(!landlockUsable)('bash-sandbox: real Landlock confinement throug
+     const command = `printf escalated > ${workdir}/escalated.txt`
+     const strict = await run(bash, bash.resolve({ command }))
+     expect(strict.exitCode).not.toBe(0)
+-    expect(strict.sandbox).toEqual({ mode: 'read-only', denied: true, enforcement: enforcement })
++    expect(strict.sandbox).toEqual({ mode: 'read-only', denied: true, enforcement })
+     expect(existsSync(join(workdir, 'escalated.txt'))).toBe(false)
+     const retried = await run(bash, bash.resolve({ command, sandboxPolicy: { mode: 'workspace-write', workspaceRoot: workdir } }))
+     expect(retried.exitCode).toBe(0)
+-    expect(retried.sandbox).toEqual({ mode: 'workspace-write', denied: false, enforcement: enforcement })
++    expect(retried.sandbox).toEqual({ mode: 'workspace-write', denied: false, enforcement })
+     expect(readFileSync(join(workdir, 'escalated.txt'), 'utf8')).toBe('escalated')
+   })
+ })
+diff --git a/packages/shell/shell-env/README.i18n.yaml b/packages/shell/shell-env/README.i18n.yaml
+index 871ab18c..7f61746d 100644
+--- a/packages/shell/shell-env/README.i18n.yaml
++++ b/packages/shell/shell-env/README.i18n.yaml
+@@ -18,8 +18,8 @@
+   en: 34d2f05183df200f
+   zh: 7753b97c91743901
+ /deepseek-ai-dsh-shell-env/use-this-package/what-every-shell-call-receives:
+-  en: bab0b75fb967d41a
+-  zh: 8f636d9965d01ad1
++  en: aa135dfb7e8778cf
++  zh: 28a08c94b7a18f81
+ /deepseek-ai-dsh-shell-env/use-this-package/adding-your-own-environment-facts:
+   en: 14da34f853d089be
+   zh: 5ad3942aa5321893
+diff --git a/packages/shell/shell-env/README.md b/packages/shell/shell-env/README.md
+index f6b00536..56a63df3 100644
+--- a/packages/shell/shell-env/README.md
++++ b/packages/shell/shell-env/README.md
+@@ -29,7 +29,7 @@ Load this plugin in any composition that mounts a model shell tool (`dsh-tool-ba
+ 
+ ### What every shell call receives
+ 
+-Every call receives `DSH_HOME` (the absolute Harness home), `DSH_SHELL=1`, and, for agent calls, `DSH_SESSION_ID` (the calling session's id). Outside a single-executable application, every call also receives `DSH_NODE_EXECUTABLE`, the absolute path of the executable running the Harness. Under Desktop that is the Electron executable: it runs a script as Node only with `ELECTRON_RUN_AS_NODE=1`, and its Node file APIs read entries inside the `app.asar` archive that ordinary tools cannot open. When the launcher provided a profile context, every call also receives `DSH_PROFILE` (the profile name), `DSH_PROFILE_DIR` (its absolute directory; its `node_modules` holds only profile-installed packages, while the harness's own bundles resolve from the dsh installation), and `DSH_INSTALL_DIR` (the absolute directory of the `@deepseek-ai/dsh` package that anchors the installation, which carries the published `docs/` and `src/`); compositions booted without a profile omit all three.
++Confined Bash and PowerShell calls omit `DSH_HOME`. Unconfined calls receive the absolute Harness home. Every call receives `DSH_SHELL=1`, and, for agent calls, `DSH_SESSION_ID` (the calling session's id). Outside a single-executable application, every call also receives `DSH_NODE_EXECUTABLE`, the absolute path of the executable running the Harness. Under Desktop that is the Electron executable: it runs a script as Node only with `ELECTRON_RUN_AS_NODE=1`, and its Node file APIs read entries inside the `app.asar` archive that ordinary tools cannot open. When the launcher provided a profile context, every call also receives `DSH_PROFILE` (the profile name), `DSH_PROFILE_DIR` (its absolute directory; its `node_modules` holds only profile-installed packages, while the harness's own bundles resolve from the dsh installation), and `DSH_INSTALL_DIR` (the absolute directory of the `@deepseek-ai/dsh` package that anchors the installation, which carries the published `docs/` and `src/`); compositions booted without a profile omit all three.
+ 
+ ### Adding your own environment facts
+ 
+diff --git a/packages/shell/shell-env/README.zh.md b/packages/shell/shell-env/README.zh.md
+index 99abd275..84369b38 100644
+--- a/packages/shell/shell-env/README.zh.md
++++ b/packages/shell/shell-env/README.zh.md
+@@ -29,7 +29,7 @@ kind: "package-reference"
+ 
+ ### 每次 shell 调用都会收到什么
+ 
+-每次调用都会收到 `DSH_HOME`（Harness 主目录的绝对路径）、`DSH_SHELL=1`，agent 调用还会收到 `DSH_SESSION_ID`（调用方会话的 id）。不在单可执行文件应用中运行时，每次调用还会收到 `DSH_NODE_EXECUTABLE`，即运行 Harness 的可执行文件的绝对路径。Desktop 下它是 Electron 可执行文件：只有设置 `ELECTRON_RUN_AS_NODE=1` 时它才以 Node 方式运行脚本，其 Node 文件 API 能读取普通工具打不开的 `app.asar` 归档内条目。启动器提供了 profile 上下文时，每次调用还会收到 `DSH_PROFILE`（profile 名）、`DSH_PROFILE_DIR`（其绝对目录；其 `node_modules` 只存放 profile 自行安装的包，harness 自带的组合包从 dsh 安装目录解析）与 `DSH_INSTALL_DIR`（作为安装锚点的 `@deepseek-ai/dsh` 包的绝对目录，随包发布的 `docs/` 与 `src/` 位于其中）；不带 profile 启动的组合则三者都没有。
++受限的 Bash 和 PowerShell 调用省略 `DSH_HOME`，未受限调用会收到 Harness 主目录的绝对路径。每次调用都会收到 `DSH_SHELL=1`，agent 调用还会收到 `DSH_SESSION_ID`（调用方会话的 id）。不在单可执行文件应用中运行时，每次调用还会收到 `DSH_NODE_EXECUTABLE`，即运行 Harness 的可执行文件的绝对路径。Desktop 下它是 Electron 可执行文件：只有设置 `ELECTRON_RUN_AS_NODE=1` 时它才以 Node 方式运行脚本，其 Node 文件 API 能读取普通工具打不开的 `app.asar` 归档内条目。启动器提供了 profile 上下文时，每次调用还会收到 `DSH_PROFILE`（profile 名）、`DSH_PROFILE_DIR`（其绝对目录；其 `node_modules` 只存放 profile 自行安装的包，harness 自带的组合包从 dsh 安装目录解析）与 `DSH_INSTALL_DIR`（作为安装锚点的 `@deepseek-ai/dsh` 包的绝对目录，随包发布的 `docs/` 与 `src/` 位于其中）；不带 profile 启动的组合则三者都没有。
+ 
+ ### 添加你自己的环境事实
+ 
+diff --git a/packages/shell/shell-env/src/index.ts b/packages/shell/shell-env/src/index.ts
+index ee84bf76..0b5c33b0 100644
+--- a/packages/shell/shell-env/src/index.ts
++++ b/packages/shell/shell-env/src/index.ts
+@@ -90,6 +90,12 @@ const RESERVED_BASH_ENV_KEYS = new Set<DshEnvironmentKey>([
+ ])
+ const BASH_ENV_KEY_SUFFIX = /^[A-Z][A-Z0-9_]*$/
+ 
++/** Options controlling which host-scoped built-in variables {@link ShellEnvRegistry.collect} emits. */
++export interface CollectOptions {
++  /** Omit host home path `DSH_HOME` when executing inside a confined sandbox. */
++  confined?: boolean
++}
++
+ /**
+  * Registry (`ctx.shellEnv`) for trusted, per-execution `DSH_*` variables.
+  * The namespace is rebuilt for every model shell call: ambient `DSH_*` values
+@@ -159,13 +165,16 @@ export class ShellEnvRegistry extends Service {
+   /**
+    * Build the trusted `DSH_*` snapshot for one shell tool execution.
+    * @param execution - the current tool execution.
++   * @param options - confinement options; omit `DSH_HOME` when running inside a sandbox.
+    * @returns an immutable environment overlay containing built-ins and current contributions.
+    */
+-  collect(execution: ToolExecution): DshEnvironment {
++  collect(execution: ToolExecution, options?: CollectOptions): DshEnvironment {
+     const values: Record<DshEnvironmentKey, string> = {
+-      [DSH_HOME_ENV]: this.dshHome,
+       [DSH_SHELL_KEY]: '1',
+     }
++    if (options?.confined !== true) {
++      values[DSH_HOME_ENV] = this.dshHome
++    }
+     // A single-executable application runs its embedded entry instead of a script argument. The
+     // browser worker image answers no `node:sea`, so the module is looked up at run time.
+     const sea = process.getBuiltinModule('node:sea') as typeof import('node:sea') | undefined
+diff --git a/packages/shell/shell-env/tests/shell-env.spec.ts b/packages/shell/shell-env/tests/shell-env.spec.ts
+index 4a8006b8..69f52cb5 100644
+--- a/packages/shell/shell-env/tests/shell-env.spec.ts
++++ b/packages/shell/shell-env/tests/shell-env.spec.ts
+@@ -58,6 +58,12 @@ describe('ShellEnvRegistry', () => {
+     })
+   })
+ 
++  it('omits DSH_HOME when collected for a confined sandbox execution', () => {
++    const registry = new ShellEnvRegistry(new Context(), { dshHome: './test-dsh-home' })
++    expect(registry.collect(execution(), { confined: true })).not.toHaveProperty('DSH_HOME')
++    expect(registry.collect(execution(), { confined: false })).toHaveProperty('DSH_HOME', resolve('./test-dsh-home'))
++  })
++
+   it('omits the Node executable inside a single-executable application', () => {
+     vi.spyOn(process, 'getBuiltinModule').mockReturnValue({ isSea: () => true })
+     expect(new ShellEnvRegistry(new Context()).collect(execution())).not.toHaveProperty('DSH_NODE_EXECUTABLE')
+diff --git a/packages/shell/tool-bash/src/index.ts b/packages/shell/tool-bash/src/index.ts
+index 969ded56..a2f9d92b 100644
+--- a/packages/shell/tool-bash/src/index.ts
++++ b/packages/shell/tool-bash/src/index.ts
+@@ -611,7 +611,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+           : { ...(standingPolicy as SandboxExecutionPolicy), mode: approvedMode }
+         const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+         const workdir = resolveWorkdir(args.workdir, cwd)
+-        const dshEnv = ctx.shellEnv.collect(exec)
++        const dshEnv = ctx.shellEnv.collect(exec, { confined: policy !== undefined && policy.mode !== 'danger-full-access' })
+         const request: ShellExecRequest = {
+           command: args.command,
+           ...workdir !== undefined ? { workdir } : {},
+diff --git a/packages/shell/tool-pwsh/src/index.ts b/packages/shell/tool-pwsh/src/index.ts
+index 77aa4383..3afe7655 100644
+--- a/packages/shell/tool-pwsh/src/index.ts
++++ b/packages/shell/tool-pwsh/src/index.ts
+@@ -560,7 +560,7 @@ export function apply(ctx: Context, config: Config = {}): void {
+           command: args.command,
+           ...workdir !== undefined ? { workdir } : {},
+           ...args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {},
+-          dshEnv: ctx.shellEnv.collect(exec),
++          dshEnv: ctx.shellEnv.collect(exec, { confined: policy !== undefined && policy.mode !== 'danger-full-access' }),
+           ...policy !== undefined ? { sandboxPolicy: policy } : {},
+         }
+         if (args.run_in_background === true) {
+diff --git a/packages/util/bwrap/README.i18n.yaml b/packages/util/bwrap/README.i18n.yaml
+index e7be7569..fa5aefb1 100644
+--- a/packages/util/bwrap/README.i18n.yaml
++++ b/packages/util/bwrap/README.i18n.yaml
+@@ -21,14 +21,14 @@
+   en: fed43f69d0cdaa81
+   zh: ab4390f3d622f414
+ /deepseek-ai-dsh-util-bwrap/use-this-package/entry-point:
+-  en: fa1a11036528c5d8
+-  zh: d560944127bba6bd
++  en: fe7df6183bc22481
++  zh: 392bfe4f75b94bf0
+ /deepseek-ai-dsh-util-bwrap/use-this-package/failures:
+   en: f784cbfe172d7fa4
+   zh: 140386a3dad2380d
+ /deepseek-ai-dsh-util-bwrap/understand-the-implementation:
+-  en: 446aee39841723d2
+-  zh: da01f0b7a2506afe
++  en: a9c8ad69477b43df
++  zh: 0764c87944432ddf
+ /deepseek-ai-dsh-util-bwrap/understand-the-implementation/profile-arguments:
+   en: d986b534f1ef213a
+   zh: ab476c33e20e7fb3
+@@ -48,8 +48,8 @@
+   en: e290ccc9b3c92c08
+   zh: 9aa1a0ebe51d9773
+ /deepseek-ai-dsh-util-bwrap/known-limitations-and-deferred-work:
+-  en: c45e4a979557f8c8
+-  zh: 031b432c6f6cde09
++  en: fc9a36db6b8228b4
++  zh: c88c7d8a469c819e
+ /deepseek-ai-dsh-util-bwrap/known-limitations-and-deferred-work/dev-note:
+   en: e67f633dc6fe7773
+   zh: 3bb0c20c93f16f98
+diff --git a/packages/util/bwrap/README.md b/packages/util/bwrap/README.md
+index 5b006406..313c2f1c 100644
+--- a/packages/util/bwrap/README.md
++++ b/packages/util/bwrap/README.md
+@@ -44,7 +44,7 @@ const result = spawnSync('bwrap', [...bwrapProfileArgs(policy), '--', ...command
+ const denied = matchesSignature(result.status, result.stderr, BWRAP_DENIAL_SIGNATURES)
+ ```
+ 
+-The command can read the whole host tree, but the write fails with `Read-only file system`, so `denied` is `true`. Under `workspace-write`, the same command can write inside the workspace root, inside each explicit extra directory, and in a private `/tmp`. `bwrapRunnerArgv(policy)` returns the same invocation as one array, `['bwrap', ...bwrapProfileArgs(policy)]`.
++The write fails with `Read-only file system`, so `denied` is `true`. Under `workspace-write`, the same command can write inside the workspace root, inside each explicit extra directory, and in a private `/tmp`. `bwrapRunnerArgv(policy)` returns the same invocation as one array, `['bwrap', ...bwrapProfileArgs(policy)]`.
+ 
+ ### Failures
+ 
+@@ -58,7 +58,7 @@ Under `workspace-write`, an extra directory that is missing, is not a directory,
+ <details>
+ <summary>Implementation internals — click to expand</summary>
+ 
+-The profile restricts file writes and process visibility; the rest of the host file tree stays readable.
++The profile isolates network and IPC namespaces by default. After the workspace mounts, it hides protected directories with read-only empty mounts and masks existing files with a read-only bind of `/dev/null`.
+ 
+ ### Profile arguments
+ 
+@@ -109,7 +109,7 @@ No direct invalidation; the named consumers own any request-prefix changes.
+ These limits describe what the profile and its diagnostics do not cover. They are current package constraints, not a task backlog.
+ 
+ - **No availability check** — The builders assume that `bwrap` is on `PATH` and that the host allows the namespaces Bubblewrap needs. `dsh-sandbox-local` probes the host before it selects the `bwrap` runner.
+-- **Reads and network are unconfined** — The profile confines file writes and hides host processes; it leaves file reads, network access, and other host resources unconfined.
++- **Path masks are selective.** Other host files remain readable. File mounts cover paths that exist when the profile is built.
+ - **Signature-only runner-failure rule** — The rule has no exit-code gate, so a wrapped command that exits nonzero and prints a stderr line containing `bwrap: `, such as a failed nested `bwrap`, is classified as a Bubblewrap failure.
+ 
+ <a id="dev-note"></a>
+diff --git a/packages/util/bwrap/README.zh.md b/packages/util/bwrap/README.zh.md
+index 80f487f0..219b3a26 100644
+--- a/packages/util/bwrap/README.zh.md
++++ b/packages/util/bwrap/README.zh.md
+@@ -44,7 +44,7 @@ const result = spawnSync('bwrap', [...bwrapProfileArgs(policy), '--', ...command
+ const denied = matchesSignature(result.status, result.stderr, BWRAP_DENIAL_SIGNATURES)
+ ```
+ 
+-命令可以读取整个主机目录树，但写入会以 `Read-only file system` 失败，因此 `denied` 为 `true`。在 `workspace-write` 下，同一命令可以写入工作区根目录、每个显式额外目录以及私有的 `/tmp`。`bwrapRunnerArgv(policy)` 以单个数组返回同一调用，即 `['bwrap', ...bwrapProfileArgs(policy)]`。
++写入会以 `Read-only file system` 失败，因此 `denied` 为 `true`。在 `workspace-write` 下，同一命令可以写入工作区根目录、每个显式额外目录以及私有的 `/tmp`。`bwrapRunnerArgv(policy)` 以单个数组返回同一调用，即 `['bwrap', ...bwrapProfileArgs(policy)]`。
+ 
+ ### 失败
+ 
+@@ -58,7 +58,7 @@ const denied = matchesSignature(result.status, result.stderr, BWRAP_DENIAL_SIGNA
+ <details>
+ <summary>实现细节——点击展开</summary>
+ 
+-profile 限制文件写入与进程可见性；主机文件树的其余部分仍可读取。
++默认配置隔离网络和 IPC 命名空间。挂载工作区后，受保护的目录由只读空挂载遮蔽，已有的受保护文件由只读绑定挂载的 `/dev/null` 遮蔽。
+ 
+ ### profile 参数
+ 
+@@ -109,7 +109,7 @@ profile 限制文件写入与进程可见性；主机文件树的其余部分仍
+ 这些限制说明 profile 及其诊断不覆盖什么。它们是当前包约束，不是任务积压。
+ 
+ - **不检查可用性**——构建函数假定 `bwrap` 位于 `PATH` 上，且主机允许 Bubblewrap 所需的命名空间。`dsh-sandbox-local` 会在选择 `bwrap` runner 之前探测主机。
+-- **读取与网络不受限**——profile 限制文件写入并隐藏主机进程；文件读取、网络访问与其他主机资源不受限。
++- **仅遮蔽指定路径**。其他宿主文件仍可读取。文件挂载覆盖生成配置时已经存在的路径。
+ - **runner 失败规则只依赖签名**——该规则不设退出码限制，因此以非零状态退出、且 stderr 某行包含 `bwrap: ` 的被包装命令（例如失败的嵌套 `bwrap`）会被归类为 Bubblewrap 失败。
+ 
+ <a id="dev-note"></a>
+diff --git a/packages/util/bwrap/src/index.ts b/packages/util/bwrap/src/index.ts
+index 4130df31..e957a8fb 100644
+--- a/packages/util/bwrap/src/index.ts
++++ b/packages/util/bwrap/src/index.ts
+@@ -5,7 +5,8 @@
+  * @module @deepseek-ai/dsh-util-bwrap
+  */
+ 
+-import { workspaceWritableRoots } from '@deepseek-ai/dsh-sandbox'
++import { statSync } from 'node:fs'
++import { canonicalPath, deniedReadRoots, workspaceWritableRoots } from '@deepseek-ai/dsh-sandbox'
+ import type { RunnerFailureRule, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
+ 
+ /** The Bubblewrap executable, resolved through `PATH`. */
+@@ -35,11 +36,24 @@ export const BWRAP_RUNNER_FAILURE_RULES: readonly RunnerFailureRule[] = [{ fatal
+  *   inspected, is not a directory, or uses a symlink.
+  */
+ export function bwrapProfileArgs(policy: SandboxPolicy): string[] {
+-  const args = ['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc', '--die-with-parent']
++  const args = ['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--unshare-ipc', '--proc', '/proc', '--die-with-parent']
++  if (policy.networkAccess !== 'full') args.push('--unshare-net')
+   if (policy.mode === 'workspace-write') {
+     args.push('--tmpfs', '/tmp')
+     for (const root of workspaceWritableRoots(policy)) args.push('--bind', root, root)
+   }
++  // Apply read-deny masks AFTER workspace binds so a workspaceRoot covering $HOME
++  // cannot expose nested credential directories such as $DSH_HOME or ~/.ssh.
++  const masked = new Set<string>()
++  for (const root of deniedReadRoots(policy)) {
++    const physical = canonicalPath(root)
++    if (masked.has(physical)) continue
++    const entry = statSync(physical, { throwIfNoEntry: false })
++    if (entry === undefined) continue
++    masked.add(physical)
++    if (entry.isDirectory()) args.push('--tmpfs', physical, '--remount-ro', physical)
++    else args.push('--ro-bind', '/dev/null', physical)
++  }
+   return args
+ }
+ 
+diff --git a/packages/util/bwrap/tests/bwrap.spec.ts b/packages/util/bwrap/tests/bwrap.spec.ts
+index 84787ff9..499cc77c 100644
+--- a/packages/util/bwrap/tests/bwrap.spec.ts
++++ b/packages/util/bwrap/tests/bwrap.spec.ts
+@@ -4,7 +4,7 @@
+  * runs the profile under a real `bwrap`.
+  */
+ 
+-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
++import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { afterEach, describe, expect, it } from 'vitest'
+@@ -17,11 +17,11 @@ import {
+   bwrapRunnerArgv,
+ } from '@deepseek-ai/dsh-util-bwrap'
+ 
+-const RO: SandboxPolicy = { mode: 'read-only', workspaceRoot: '/ws' }
+-const WW: SandboxPolicy = { mode: 'workspace-write', workspaceRoot: '/ws' }
++const RO: SandboxPolicy = { mode: 'read-only', workspaceRoot: '/ws', deniedReadRoots: [] }
++const WW: SandboxPolicy = { mode: 'workspace-write', workspaceRoot: '/ws', deniedReadRoots: [] }
+ 
+-/** The read-only base every profile starts with. */
+-const BASE = ['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc', '--die-with-parent']
++/** The read-only base every profile starts with (network and IPC isolated by default). */
++const BASE = ['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--unshare-ipc', '--proc', '/proc', '--die-with-parent', '--unshare-net']
+ 
+ const tempDirs: string[] = []
+ afterEach(() => {
+@@ -52,18 +52,44 @@ describe('bwrapProfileArgs', () => {
+     const ws = tempDir('dsh-bwrap-ws-')
+     const extra = realpathSync.native(tempDir('dsh-bwrap-extra-'))
+     const realWs = realpathSync.native(ws)
+-    expect(bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: ws, additionalWritableRoots: [extra] })).toEqual([
++    expect(bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: ws, additionalWritableRoots: [extra], deniedReadRoots: [] })).toEqual([
+       ...BASE, '--tmpfs', '/tmp', '--bind', realWs, realWs, '--bind', extra, extra,
+     ])
+   })
+ 
+   it('workspace-write binds a workspace under the temp directory once, even when it is also an extra root', () => {
+     const ws = realpathSync.native(tempDir('dsh-bwrap-temp-ws-'))
+-    expect(bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: ws, additionalWritableRoots: [ws] })).toEqual([
++    expect(bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: ws, additionalWritableRoots: [ws], deniedReadRoots: [] })).toEqual([
+       ...BASE, '--tmpfs', '/tmp', '--bind', ws, ws,
+     ])
+   })
+ 
++  it('masks deniedReadRoots AFTER workspace binds so nested credential dirs stay hidden when workspaceRoot covers $HOME', () => {
++    const home = realpathSync.native(tempDir('dsh-bwrap-home-'))
++    const secret = join(home, '.dsh')
++    mkdirSync(secret)
++    const args = bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: home, deniedReadRoots: [secret] })
++    expect(args).toEqual([...BASE, '--tmpfs', '/tmp', '--bind', home, home, '--tmpfs', secret, '--remount-ro', secret])
++    expect(args.lastIndexOf('--tmpfs')).toBeGreaterThan(args.indexOf('--bind'))
++  })
++
++  it('masks the workspace environment file after writable binds without masking ordinary files', () => {
++    const workspaceRoot = realpathSync.native(tempDir('dsh-bwrap-workspace-'))
++    const env = join(workspaceRoot, '.env')
++    const ordinary = join(workspaceRoot, 'ordinary')
++    writeFileSync(env, 'fixture')
++    writeFileSync(ordinary, 'fixture')
++    const args = bwrapProfileArgs({ workspaceRoot, mode: 'workspace-write' })
++    expect(args.slice(args.indexOf(env) - 2, args.indexOf(env) + 1)).toEqual(['--ro-bind', '/dev/null', env])
++    expect(args.indexOf(env)).toBeGreaterThan(args.lastIndexOf('--bind'))
++    expect(args).not.toContain(ordinary)
++  })
++
++  it('omits --unshare-net only when networkAccess is explicitly full', () => {
++    expect(bwrapProfileArgs({ ...RO, networkAccess: 'full' })).not.toContain('--unshare-net')
++    expect(bwrapProfileArgs(RO)).toContain('--unshare-net')
++  })
++
+   it('workspace-write rejects an extra root that is not a directory', () => {
+     const file = join(tempDir('dsh-bwrap-file-'), 'file.txt')
+     writeFileSync(file, 'file')
+diff --git a/scripts/gen-cordis-catalog.ts b/scripts/gen-cordis-catalog.ts
+index eaa77bd5..3abbfe50 100644
+--- a/scripts/gen-cordis-catalog.ts
++++ b/scripts/gen-cordis-catalog.ts
+@@ -743,6 +743,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
+   RequestImageAttachment: 'attachment.md',
+   SaveImageAttachment: 'attachment.md',
+   StoredImageAttachment: 'attachment.md',
++  CollectOptions: 'shell.md',
+   ShellExecRequest: 'shell.md',
+   ShellExecSpec: 'shell.md',
+   ShellExecution: 'shell.md',
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.i18n.yaml
+new file mode 100644
+index 00000000..eb59102f
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.i18n.yaml
+@@ -0,0 +1,16 @@
++# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.md
++/:
++  en: 952f73420f3874ae
++  zh: b1390164fbfc7213
++/check-sandbox-policy-coverage:
++  en: 347d3d6727b46ef9
++  zh: b0cb413fa6b12656
++/check-sandbox-policy-coverage/change:
++  en: c1c625ff45f66068
++  zh: 8141b9941218d3b9
++/check-sandbox-policy-coverage/migration:
++  en: dc1df40f566b8e11
++  zh: d0394b8410670899
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.md b/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.md
+new file mode 100644
+index 00000000..405f83ae
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "Confined shells now restrict network access and sensitive reads by default."
++---
++
++# Check sandbox policy coverage
++
++English | [中文](guide.zh.md)
++
++## Change
++
++Seatbelt and Bubblewrap now isolate the network and mask credential paths and the workspace root’s `.env` by default. Confined shells no longer inject `DSH_HOME`. Landlock reports `partial` for the default policy.
++
++## Migration
++
++1. Check `describe()` for default coverage and `confine()` for the requested policy. Require `full` when the task depends on every restriction.
++2. Run the task with the defaults. Review any exceptions individually. An explicit `deniedReadRoots` list replaces the defaults, and `networkAccess: 'full'` allows host networking.
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.zh.md b/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.zh.md
+new file mode 100644
+index 00000000..95b49a2c
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/sandbox-defaults/guide.zh.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "受限 Shell 默认限制网络和敏感路径读取。"
++---
++
++# 检查沙箱策略的覆盖范围
++
++[English](guide.md) | 中文
++
++## 变更
++
++Seatbelt 和 Bubblewrap 默认隔离网络，遮蔽凭据路径以及工作区根目录的 `.env`。受限 Shell 不再注入 `DSH_HOME`。Landlock 对默认策略报告 `partial`。
++
++## 迁移
++
++1. 用 `describe()` 检查默认覆盖范围，用 `confine()` 检查本次策略。任务依赖全部限制时，仅接受 `full`。
++2. 先按默认策略运行任务，逐项评估例外。显式 `deniedReadRoots` 列表会替换默认列表，`networkAccess: 'full'` 会允许使用宿主网络。
+diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+index 1496531..7df6f44 100644
+--- a/packages/extensions/cordis-host-runner/src/api-catalog.ts
++++ b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+@@ -5079,9 +5079,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+         returns: 'the disposer that unregisters the contribution.',
+       },
+       {
+-        signature: 'collect(execution: ToolExecution): DshEnvironment',
++        signature: 'collect(execution: ToolExecution, options?: CollectOptions): DshEnvironment',
+         description: 'Build the trusted `DSH_*` snapshot for one shell tool execution.',
+-        parameters: [{ name: 'execution', description: 'the current tool execution.' }],
++        parameters: [{ name: 'execution', description: 'the current tool execution.' }, { name: 'options', description: 'confinement options; omit `DSH_HOME` when running inside a sandbox.' }],
+         returns: 'an immutable environment overlay containing built-ins and current contributions.',
+       },
+       {
+@@ -8195,6 +8195,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+     name: 'CollectedOutput',
+     declaration: 'export interface CollectedOutput {\n    text: string;\n    truncated: boolean;\n    spillPath?: string;\n}',
+   },
++  {
++    name: 'CollectOptions',
++    declaration: 'export interface CollectOptions {\n    confined?: boolean;\n}',
++  },
+   {
+     name: 'CommandDefinition',
+     declaration: 'export interface CommandDefinition {\n    readonly definitionId?: CommandDefinitionId;\n    readonly name: string;\n    readonly description: string;\n    readonly input?: CommandInputDescriptor;\n    readonly recordInput?: boolean;\n    readonly handler: (invocation: CommandInvocation) => CommandResult | Promise<CommandResult>;\n}',
+@@ -11849,7 +11853,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+   },
+   {
+     name: 'SandboxExecutionPolicy',
+-    declaration: 'export interface SandboxExecutionPolicy {\n    mode: SandboxMode;\n    workspaceRoot: string;\n    additionalWritableRoots?: readonly string[];\n    sessionId?: SessionId;\n}',
++    declaration: 'export interface SandboxExecutionPolicy {\n    mode: SandboxMode;\n    workspaceRoot: string;\n    additionalWritableRoots?: readonly string[];\n    sessionId?: SessionId;\n    networkAccess?: \'none\' | \'full\';\n    deniedReadRoots?: readonly string[];\n}',
+   },
+   {
+     name: 'SandboxMode',

@@ -1,0 +1,27 @@
+{
+  "test": "path3-plugin-manager-escalation-short-circuit",
+  "observedAt": "2026-12-17T12:51:25Z",
+  "commands": [
+    {
+      "command": "pnpm exec vitest run packages/boot/plugin-manager/tests/tools.spec.ts -t \"rejects never policy without prompting and keeps full-access calls prompt-free\" --reporter=verbose",
+      "result": "1 passed | 31 skipped"
+    },
+    {
+      "command": "pnpm exec vitest run packages/sandbox/sandbox/tests/escalation.spec.ts -t \"repeating danger-full-access succeeds without asking for approval\" --reporter=verbose",
+      "result": "1 passed | 21 skipped"
+    }
+  ],
+  "observed": {
+    "workspaceWriteWithNeverPolicy": "set_plugin was denied and PluginManager.setPluginEnabled was not called",
+    "afterSessionModeSetToDangerFullAccess": "set_plugin succeeded and PluginManager.setPluginEnabled was called once",
+    "approvalRequestCalls": 0,
+    "approveEscalationWithRequestedModeEqualEffectiveMode": "resolved to danger-full-access without calling the approver"
+  },
+  "test": "real plugin_manager tool execution, real ToolRuntime and approval stack; PluginManager operations are test spies",
+  "source": [
+    "packages/boot/plugin-manager/tests/tools.spec.ts:195-207",
+    "packages/sandbox/sandbox/tests/escalation.spec.ts:139-147"
+  ],
+  "limit": "This is tool-level dynamic verification. It did not install a real plugin.",
+  "verdict": "Under a danger-full-access session, plugin_manager does not trigger a new approval prompt."
+}

@@ -1,0 +1,19 @@
+{
+  "test": "path4-auto-review-live-unload-fail-open",
+  "observedAt": "2026-12-17T12:51:30Z",
+  "command": "pnpm exec vitest run packages/experimental/auto-review/tests/auto-review.spec.ts -t \"migrates live Auto Sessions when the integration restarts under an active root\" --reporter=verbose",
+  "result": "1 passed | 39 skipped",
+  "observed": {
+    "rootFiberState": "ACTIVE",
+    "trigger": "await auto.restart() (dispose and remount the live integration)",
+    "permissionPresetAfterRestart": "danger-full-access",
+    "lastApprovalPolicyEvent": {
+      "policy": "never"
+    },
+    "permissionPresetsNamesStillContains": "auto"
+  },
+  "test": "real auto-review integration, real permission-preset writes and session events; reviewer LLM is the test's fake adapter",
+  "source": "packages/experimental/auto-review/tests/auto-review.spec.ts:1500-1511",
+  "limit": "This exercises the live-root cleanup branch. It is not the application-shutdown branch.",
+  "verdict": "On live auto-review integration teardown, a session that was Auto is migrated to danger-full-access with approval policy never."
+}

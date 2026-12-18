@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this research, cite it as follows."
+type: software
+title: "DeepSeek Harness 安全边界复核"
+authors:
+  - family-names: Luo
+    given-names: Max
+    alias: cybermaxluo
+repository-code: "https://github.com/cybermaxluo/deepseek-harness-security-review"
+license: MIT
+version: "1.0.0"
+date-released: 2026-12-18

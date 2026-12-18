@@ -1,0 +1,129 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 $HOME/book/lean-dsh/deepseek-harness
+
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the watch duration macOS-owned and validates integer milliseconds
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > resolves input gap overrides independently for each macOS action
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > defaults to ad-hoc signing and requires a keychain path for certificate signing
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > projects shared controls and macOS signing without adding signing to the shared schema
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > defaults the explicit click hold limit to five seconds and accepts a configured zero or larger limit
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > shows a grandchild operation on the root panel after its direct creator is disposed
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the root row idle while a sibling holds the app without operating a window
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the selected icon on root and child rows when a child uses an older root grant
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the single-window wording for repeated agent hits
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the single-window wording for repeated external-input hits
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > groups authorized windows once per source in a single model message
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps an unrelated authorized read out of another provider’s notice collector
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > collects a keyboard-only watch once after a cancelled step and checks the live application grant
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > waits for the activity owner channel to acknowledge closure during Agent disposal
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > withholds denied windows and preserves a batch across interrupted authorization
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports a busy input refusal only through PTC ('activate', caught: false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports a busy input refusal only through PTC ('activate', caught: true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports a busy input refusal only through PTC ('pressKey', caught: false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > accepts directional input on the Agent connection outside a turn
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > holds a key across 'per-call' programs in the same turn
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > holds a key across 'scoped REPL' programs in the same turn
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a relative helper path before publishing computer-use operations
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > obtains Allow for this session before a stopped application can launch
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > obtains Deny before a stopped application can launch
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a launch result that changes the approved handle
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > classifies native cancellation by whether the caller cancelled (true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > classifies native cancellation by whether the caller cancelled (false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects launchApp without a selected application
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > correlates a native request with its logged tool invocation
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports declared methods outside a turn while merging runtime native fields
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > sends native diagnostics to the Host logger without changing the tool result
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects helper acquisition when Agent disposal begins during replacement cleanup
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > aborts pending replacement before provider disposal can finish
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > replaces a failed helper before dispatching the next operation
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps Agent disposal pending until its helper cleanup completes
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > retains the computer-use registration until permission helper cleanup settles
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > joins helper cleanup already started by Agent disposal when the provider unloads
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports failed cleanup after waiting for other owners and releasing their Agent effects
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > names the missing field of a request that matches none of its accepted forms
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > names an unknown top-level request key
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects malformed and unowned operations before acquiring a helper
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects an ended Agent with prior helper acquisition false
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects an ended Agent with prior helper acquisition true
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > supplies configured resource bounds and clears registrations on unload
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps native element diagnostics out of model-visible state and structured tool values
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > preserves screenshot attachments and invalidates pixel coordinates when window listings observe a resize
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > maps final request-image pixels to native points under a 100000-byte hard limit
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > maps final request-image pixels to native points under a 300-byte hard limit
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a helper observation for the wrong target before releasing its contents: {"appHandle":"foreign","windowId":"7"}
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a helper observation for the wrong target before releasing its contents: {"appHandle":"app-one","windowId":null}
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a screenshot from another window before attachment admission
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects native screenshot dimensions that disagree with decoded bytes: {"pixelWidth":2}
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects native screenshot dimensions that disagree with decoded bytes: {"pixelHeight":2}
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > refuses screenshot capture when no attachment store is mounted
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > captures screenshots through a configured target without resolving a model route
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > validates the configured screenshot target as a complete integer pair
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > refuses screenshot capture and storage for a unresolved model route
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > refuses screenshot capture and storage for a unknown model route
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > refuses screenshot capture and storage for a text-only model route
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > refuses screenshot capture and storage for a provider-error model route
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports an unclassified model image preparation failure: 'Image processing failed'
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports an unclassified model image preparation failure: 'image target unavailable'
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > returns an image-admission failure without emitting a successful screenshot
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > waits for screenshot 'admission' and cancels its result during 'provider' disposal
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > waits for screenshot 'storage' and cancels its result during 'provider' disposal
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > waits for screenshot 'admission' and cancels its result during 'agent' disposal
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > waits for screenshot 'storage' and cancels its result during 'agent' disposal
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > prepares the selected native component before registering CUA and creates no helper until a tool call
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > adds an installation-owned bridge URL when persistent PTC is available
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps Cordis loading until preparation succeeds and reports preparation failure through the fiber
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > waits for canceled preparation and never publishes its late success
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects an unsupported native host before starting preparation
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > changes the active profile input policy for an existing agent before any approval or native input
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > serves permission queries while a switch change drains the previous tool connection
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > saves the switch in the profile while a home patch configures native signing
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the home policy ahead of the opposite profile preference (true, expression=true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the home policy ahead of the opposite profile preference (false, expression=true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the home policy ahead of the opposite profile preference (true, expression=false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > stores revocation without entering the HMR configuration queue
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > stores application consent separately from configuration (path present: true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > stores application consent separately from configuration (path present: false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > applies the legacy helper session limit to Allow for this session even with a saved grant
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > applies the legacy helper session limit to Always allow even with a saved grant
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects an application handle before any helper or consent has been acquired
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > uses configured grants without requesting a human answer for {"path":"/fixture/app","fields":{}}
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > uses configured grants without requesting a human answer for {"fields":{}}
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > uses configured grants without requesting a human answer for {"path":"/fixture/app","fields":{"persistable":true}}
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > retires failed cleanup without replaying an operation or retaining old handles
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > retires a connection whose cleanup rejected during the failing request so the first getCapabilities recovers
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a selected handle when the native connection failed while idle
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps the replacement connection and its handles when an old request finishes late
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > routes permission actions through the macOS provider with the Client language and configured interval
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > disables both approval deadlines when approvalTimeoutMs is false
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > requires an explicit system-pointer request on every move and asks only once per session
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > shares the system input decision for a system button with pointer movement (allow=true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > shares the system input decision for a system button with pointer movement (allow=false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > asks before a system drag and shares the session decision with hover (allow=true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > asks before a system drag and shares the session decision with hover (allow=false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps refusals and grants separate and forgets a closed session on reopen
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rechecks the selection after a pending approval and does not dispatch revoked or stale input
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > revalidates window coordinates after the user answers
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > drops dismissal, aborted answers and missing human answerers without allowing input
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > allows only the explicitly requested physical move when approval is disabled
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a delegated pointer move before asking or dispatching with approval=true
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > rejects a delegated pointer move before asking or dispatching with approval=false
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > uses the declared systemInput capability for a non-macOS provider (true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > uses the declared systemInput capability for a non-macOS provider (false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > keeps complete system moves available outside a turn without registering a persistent hold
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > shares approval between system clicks and keyboard chords (allow=true)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > shares approval between system clicks and keyboard chords (allow=false)
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > announces every submitted operation with its target and settles each announcement with its request
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports the window that activate and show name in their replies, and keeps it out of the result of activate
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > passes an observer with a request only while cua/operation-prepare has a listener
+ ✓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > reports the key or text of a keyboard operation, and no input for any other operation without a pointer position 23ms
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > emits submit and then prepare for one request, and settles its observer after the prepare listeners
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > settles the observer of a prepared operation when a prepare listener fails
+ ↓ |thread-safe| packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts > submits an operation when its listeners fail
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 116 skipped (117)
+   Start at  20:51:36
+   Duration  5.22s (transform 1.10s, setup 28ms, import 5.11s, tests 24ms, environment 0ms)
+

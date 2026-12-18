@@ -1,0 +1,89 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 $HOME/book/lean-dsh/deepseek-harness
+
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > learns permission attributes across observations without requiring a common attribute in the first and last
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > keeps learned session permissions scoped to the session
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not equate equal values from different attributes or match display names
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > clears all saved grants connected by a later observation without interrupting active sessions
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > clears a connected record added before revoke runs its store transaction
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects reselecting a retained handle after its record is revoked
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > queues concurrent selections sharing a permission attribute behind one approval
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > refuses raw handle dispatch until getApp obtains consent
+ ✓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > reuses saved application consent across versions and copies and keeps active sessions running after revoke 13ms
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > reads cached activity outside the desktop lock and discards it if another writer revokes consent
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > saves, reuses, and clears a native identity without executable path metadata
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > describes fixed approval for {"writable":true,"withIcon":true}
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > describes fixed approval for {"writable":false,"withIcon":false}
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > reuses session consent across application handles and connections without granting global access
+ ✓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > shares Allow for this session across installation paths and keeps handles active across revoke until Always deny 5ms
+ ✓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > shares Always allow across installation paths and keeps handles active across revoke until Always deny 4ms
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not reuse a saved grant for another identity at the same executable path
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > denies once without remembering when Deny is chosen and asks again next time
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > treats explicit question cancellation as a one-time denial without adding to the deny list
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > persists Always deny to the deny list, denies future requests across sessions, and clears on retryApproval
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > revokes existing session handles when another session adds the app to the deny list
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > preserves an unavailable answerer error without granting access
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > refuses a forged Always allow answer with an in-memory store
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > refuses a forged Always deny answer with an in-memory store
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > reuses saved identities when a task or helper is replaced
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not interpret an incomplete or free-text answer as consent: {"answers":[]}
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not interpret an incomplete or free-text answer as consent: {"answers":[{"id":"another-question","selected":["Allow for this session"]}]}
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not interpret an incomplete or free-text answer as consent: {"answers":[{"id":"cua-app-access","selected":["Allow for this session","Deny"]}]}
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not interpret an incomplete or free-text answer as consent: {"answers":[{"id":"cua-app-access","selected":[],"custom":"Always allow"}]}
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not interpret an incomplete or free-text answer as consent: {"answers":[{"id":"cua-app-access","selected":["Allow for this session"],"custom":"different scope"}]}
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > keeps a persistence failure closed and permits an explicit later decision
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > merges a concurrently saved decision using the latest grant list
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects Always allow when storage becomes unavailable during the question
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects Always deny when storage becomes unavailable during the question
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > serializes duplicate application questions and rejects waiting selections after Always deny
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > reuses one accepted question for duplicate selections
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > reports delegated approval with root-agent guidance without granting access
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > shares an allowed root decision with a delegated agent when an intermediate creator is offline
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > shares one session grant when a root and delegated agent concurrently select an always-allowed application
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects a delegated selection while the root approval is pending and shares it after approval
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > keeps its own session when a delegated parent is not live
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > propagates unexpected subagent root lookup failures
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > keeps a delegated agent without the root decision unable to ask
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not share a root decision with a forked, side, or plain child session
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > keeps another task allowed when the same application is denied in a new task
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > enforces a removed saved grant from fresh storage before dispatch
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > keeps in-flight native work running on revoke and cancels it when another session chooses Always deny
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > fails closed without a human answerer and never offers persistence without its owner
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects an answer for a helper that exits while the human question is pending
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > refuses closed helpers and forgets one task without removing another task
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > keeps an active task operation running when a different task denies the same application
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > retains Allow for this session when the same session gets a new agent
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > retains Always deny when the same session gets a new agent
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > asks separately for another session and a changed application identity
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > retains existing session consent after revoke while prompting new sessions
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > retains conversation consent when the provider is recreated over the same store
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > restores 'Allow for this session' after a complete context restart with its original scope
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > restores 'Always allow' after a complete context restart with its original scope
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > restores Always deny after a complete context restart and clears it via retryApproval
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > respects a legacy session denial until retryApproval clears it while keeping other sessions allowed
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > applies Always deny across aliased records while leaving non-allow sessions unchanged
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects a delayed answer after another store writer changes revoked
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects a delayed answer after another store writer changes session revision
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects a delayed answer after another store writer changes alwaysDeny
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects existing handles when alwaysDeny is written externally
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not store a cancellation decision after provider disposal starts
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects Always allow when storage capability disappears before the commit
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects Always deny when storage capability disappears before the commit
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > does not attach a native handle that closes while its durable grant is committing
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > denies existing handles when the stored application record is removed
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > rejects a delayed approval when another session concurrently records Always deny on a shared-attribute alias
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > awaits helper disposal and active operation settlement on Always deny and logs cleanup failures
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > merges observed attributes and revokes newly bridged aliases when hitting an existing Always deny
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > enforces an existing Always deny immediately when legacyPersistable is false
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > acquires application locks on Always deny and retries if a record bridges while locking
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > contains throwing onHandlesChanged listeners so subsequent listeners and forget continue cleanly
+ ↓ |thread-safe| packages/computer-use/cua/tests/application-access.spec.ts > auto-rejects with APP_ACCESS_TIMED_OUT without persisting denial when approvalTimeoutMs expires
+
+ Test Files  1 passed (1)
+      Tests  3 passed | 74 skipped (77)
+   Start at  20:51:33
+   Duration  749ms (transform 536ms, setup 26ms, import 645ms, tests 23ms, environment 0ms)
+

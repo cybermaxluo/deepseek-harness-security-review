@@ -1,0 +1,37 @@
+{
+  "test": "path5-cua-revoke-and-operation-prepare",
+  "observedAt": "2026-12-17T12:51:33Z",
+  "commands": [
+    {
+      "command": "pnpm exec vitest run packages/computer-use/cua/tests/application-access.spec.ts -t \"keeps active sessions running after revoke|keeps handles active across revoke\" --reporter=verbose",
+      "result": "3 passed | 74 skipped"
+    },
+    {
+      "command": "pnpm exec vitest run packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts -t \"reports the key or text of a keyboard operation\" --reporter=verbose",
+      "result": "1 passed | 116 skipped"
+    }
+  ],
+  "observed": {
+    "afterAccessRevoke": "saved always grants are empty",
+    "activeHandlesAfterRevoke": "selected handles still ran and resolved their test values; they were not aborted",
+    "nextSession": "application access was prompted again after revocation",
+    "operationPrepareText": {
+      "typeText": {
+        "type": "text",
+        "text": "typed text"
+      },
+      "paste": {
+        "type": "text",
+        "text": "pasted text"
+      }
+    }
+  },
+  "test": "real ApplicationAccess and CUA provider lifecycle code with in-memory credential state and mocked native client",
+  "source": [
+    "packages/computer-use/cua/tests/application-access.spec.ts:191-211",
+    "packages/computer-use/cua/tests/application-access.spec.ts:312-330",
+    "packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts:2033-2066"
+  ],
+  "limit": "No real desktop input was sent. This exercises the host-side handle/event logic.",
+  "verdict": "revoke() removes the saved always grant but leaves current-session access and active handles usable; cua/operation-prepare exposes typeText and paste text verbatim."
+}

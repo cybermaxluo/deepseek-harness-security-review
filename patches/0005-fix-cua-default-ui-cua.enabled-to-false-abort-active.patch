@@ -1,0 +1,1498 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Max <186616@gmail.com>
+Date: Thu, 17 Dec 2026 21:43:10 +0800
+Subject: [PATCH v6 5/5] fix(cua): drain shared input cleanup and reconcile reminders,
+ disable UI by default and redact prepare text
+
+---
+diff --git a/docs/subsystems/computer-use.md b/docs/subsystems/computer-use.md
+index 1f6ee2d8..a16d88d2 100644
+--- a/docs/subsystems/computer-use.md
++++ b/docs/subsystems/computer-use.md
+@@ -166,9 +166,9 @@ Browser controls for provider-owned native permission and application decisions.
+ @Remote async openSettings(permission: CuaSystemPermission, locale: string): Promise<void>
+ 
+ /**
+- * Remove saved always-allow consent so future sessions ask again without interrupting active sessions.
++ * Revoke saved and session grants, invalidate active handles and cancel current operations for the application.
+  * @param id Application identity displayed on the permission page.
+- * @returns Completion after the saved decision is removed.
++ * @returns Completion after the grant removal is saved and cancelled operations settle.
+  */
+ @Remote revoke(id: CuaApplicationId): Promise<void>
+ 
+@@ -272,7 +272,7 @@ Source: [`packages/computer-use/cua/src/tool-registration.ts`](../../packages/co
+ 
+ #### `cua/operation-prepare` — parallel
+ 
+-The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards. Emitted once for each native request that was submitted while this event had a listener, and never for a request that the helper refused. Only an operation with pointer input waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of `typeText` and `paste` receives the submitted text, which can contain secrets. A listener's rejection is logged and does not prevent the operation.
++The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards. Emitted once for each native request that was submitted while this event had a listener, and never for a request that the helper refused. Only an operation with pointer input waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of `typeText` and `paste` receives only the redacted text length, never the raw text. A listener's rejection is logged and does not prevent the operation.
+ 
+ ```ts cordis-catalog
+ /**
+@@ -281,8 +281,8 @@ The native helper has made every check that refuses a submitted operation before
+  * event had a listener, and never for a request that the helper refused. Only an operation with pointer input
+  * waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other
+  * operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of
+- * `typeText` and `paste` receives the submitted text, which can contain secrets. A listener's rejection is logged
+- * and does not prevent the operation.
++ * `typeText` and `paste` receives only the redacted text length, never the raw text. A listener's rejection is
++ * logged and does not prevent the operation.
+  * @param event - Session, operation, the window it names, and its pointer, key or text input.
+  * @mode parallel
+  */
+diff --git a/docs/subsystems/computer-use.zh.md b/docs/subsystems/computer-use.zh.md
+index 382f8ae6..be49310d 100644
+--- a/docs/subsystems/computer-use.zh.md
++++ b/docs/subsystems/computer-use.zh.md
+@@ -166,9 +166,9 @@ Browser controls for provider-owned native permission and application decisions.
+ @Remote async openSettings(permission: CuaSystemPermission, locale: string): Promise<void>
+ 
+ /**
+- * Remove saved always-allow consent so future sessions ask again without interrupting active sessions.
++ * Revoke saved and session grants, invalidate active handles and cancel current operations for the application.
+  * @param id Application identity displayed on the permission page.
+- * @returns Completion after the saved decision is removed.
++ * @returns Completion after the grant removal is saved and cancelled operations settle.
+  */
+ @Remote revoke(id: CuaApplicationId): Promise<void>
+ 
+@@ -272,7 +272,7 @@ Source: [`packages/computer-use/cua/src/tool-registration.ts`](../../packages/co
+ 
+ #### `cua/operation-prepare` — parallel
+ 
+-The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards. Emitted once for each native request that was submitted while this event had a listener, and never for a request that the helper refused. Only an operation with pointer input waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of `typeText` and `paste` receives the submitted text, which can contain secrets. A listener's rejection is logged and does not prevent the operation.
++The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards. Emitted once for each native request that was submitted while this event had a listener, and never for a request that the helper refused. Only an operation with pointer input waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of `typeText` and `paste` receives only the redacted text length, never the raw text. A listener's rejection is logged and does not prevent the operation.
+ 
+ ```ts cordis-catalog
+ /**
+@@ -281,8 +281,8 @@ The native helper has made every check that refuses a submitted operation before
+  * event had a listener, and never for a request that the helper refused. Only an operation with pointer input
+  * waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other
+  * operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of
+- * `typeText` and `paste` receives the submitted text, which can contain secrets. A listener's rejection is logged
+- * and does not prevent the operation.
++ * `typeText` and `paste` receives only the redacted text length, never the raw text. A listener's rejection is
++ * logged and does not prevent the operation.
+  * @param event - Session, operation, the window it names, and its pointer, key or text input.
+  * @mode parallel
+  */
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.i18n.yaml
+new file mode 100644
+index 00000000..d8a5748d
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.i18n.yaml
+@@ -0,0 +1,16 @@
++# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.md
++/:
++  en: 4ca2ae22c0b76f3d
++  zh: e4b599fc7f0866de
++/update-computer-use-consent-and-event-listeners:
++  en: 08fadf50d472884e
++  zh: 24c05ae705a6b26a
++/update-computer-use-consent-and-event-listeners/change:
++  en: 64cd4b8802ab5962
++  zh: 2f0d6cdbca8b2d4f
++/update-computer-use-consent-and-event-listeners/migration:
++  en: 81bcdfcbf724b3bd
++  zh: b2feee29c13cab0e
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.md b/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.md
+new file mode 100644
+index 00000000..be684776
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "Computer Use requires opt-in, revokes active grants and reports input length."
++---
++
++# Update Computer Use consent and event listeners
++
++English | [中文](guide.zh.md)
++
++## Change
++
++`ui-cua.enabled` now defaults to `false`. Asking again for an allowed app invalidates active handles and waits for cancelled operations to settle. Unrelated applications on that connection stay active. The text variant of `cua/operation-prepare` replaces `text` with `length` in UTF-16 code units.
++
++## Migration
++
++1. Explicitly enable Computer Use when needed. After revocation, request approval again and obtain a fresh handle.
++2. Read `input.length` for text events. Verify that the listener receives a length and no typed text.
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.zh.md b/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.zh.md
+new file mode 100644
+index 00000000..efa58a78
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/computer-use-consent/guide.zh.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "计算机使用改为显式启用，撤销会中止活跃授权，文本事件仅报告长度。"
++---
++
++# 更新计算机使用授权与事件监听器
++
++[English](guide.md) | 中文
++
++## 变更
++
++`ui-cua.enabled` 现在默认为 `false`。对已允许的应用选择“再次询问”会使活跃句柄失效，并等待已取消的操作结束。同一连接上的其他应用仍可继续工作。`cua/operation-prepare` 的文本分支将 `text` 替换为按 UTF-16 码元计数的 `length`。
++
++## 迁移
++
++1. 按需显式启用计算机使用。撤销后重新请求授权并取得新句柄。
++2. 文本事件改读 `input.length`，确认监听器只收到长度，没有键入原文。
+diff --git a/packages/computer-use/cua-animations/tests/plugin.spec.ts b/packages/computer-use/cua-animations/tests/plugin.spec.ts
+index 9f7572ee..a640be28 100644
+--- a/packages/computer-use/cua-animations/tests/plugin.spec.ts
++++ b/packages/computer-use/cua-animations/tests/plugin.spec.ts
+@@ -76,7 +76,7 @@ test('the prepared operation waits for the animator to answer its pointer instru
+ test('an operation without pointer input in a named window starts no animator and does not wait', async () => {
+   const { ctx, p } = await fixture()
+   await ctx.parallel('cua/operation-prepare', { sessionId: session, method: 'listApps' })
+-  await ctx.parallel('cua/operation-prepare', { sessionId: session, method: 'typeText', windowId: '42', input: { type: 'text', text: 'typed' } })
++  await ctx.parallel('cua/operation-prepare', { sessionId: session, method: 'typeText', windowId: '42', input: { type: 'text', length: 5 } })
+   await ctx.parallel('cua/operation-prepare', { sessionId: session, method: 'pressKey', input: { type: 'key', key: 'a', modifiers: ['shift'] } })
+   await ctx.parallel('cua/operation-prepare', { sessionId: session, method: 'click', input: { type: 'pointer', ...pointer } })
+   expect(p.specs).toEqual([])
+diff --git a/packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts b/packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts
+index af5633dc..d9195c21 100644
+--- a/packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts
++++ b/packages/computer-use/cua-macos/tests/provider-lifecycle.spec.ts
+@@ -2027,7 +2027,7 @@ it('passes an observer with a request only while cua/operation-prepare has a lis
+   expect(native.request).toHaveBeenLastCalledWith('activate', { appHandle: 'app-one' }, expect.any(AbortSignal), expect.any(String), undefined)
+ })
+ 
+-it('reports the key or text of a keyboard operation, and no input for any other operation without a pointer position', async () => {
++it('reports the key or redacted text length of a keyboard operation, and no input for any other operation without a pointer position', async () => {
+   const f = await setup()
+   await selectApplication(f)
+   const events: CuaOperationPrepareEvent[] = []
+@@ -2053,8 +2053,8 @@ it('reports the key or text of a keyboard operation, and no input for any other
+     { sessionId, method: 'pressKey', input: { type: 'key', key: 'Return', modifiers: [] } },
+     { sessionId, method: 'sendKeyEvent', input: { type: 'key', key: 'shift', modifiers: [], direction: 'down' } },
+     { sessionId, method: 'sendKeyEvent', input: { type: 'key', key: 'shift', modifiers: [], direction: 'up' } },
+-    { sessionId, method: 'typeText', windowId: '7', input: { type: 'text', text: 'typed text' } },
+-    { sessionId, method: 'paste', input: { type: 'text', text: 'pasted text' } },
++    { sessionId, method: 'typeText', windowId: '7', input: { type: 'text', length: 'typed text'.length } },
++    { sessionId, method: 'paste', input: { type: 'text', length: 'pasted text'.length } },
+     { sessionId, method: 'selectText' },
+     { sessionId, method: 'activate' },
+   ])
+diff --git a/packages/computer-use/cua/README.i18n.yaml b/packages/computer-use/cua/README.i18n.yaml
+index db0d7d5a..b8802b6a 100644
+--- a/packages/computer-use/cua/README.i18n.yaml
++++ b/packages/computer-use/cua/README.i18n.yaml
+@@ -21,14 +21,14 @@
+   en: bd083b98f3c61e6b
+   zh: 443fdb85fd5e711d
+ /deepseek-ai-dsh-cua/use-this-package/permission-controls:
+-  en: 00226bb8a8f33f1f
+-  zh: ee9d0c99aa5a0f5e
++  en: 060afb301a5be963
++  zh: 894931438f0e7cd2
+ /deepseek-ai-dsh-cua/use-this-package/computer-use-skill-switch:
+   en: 0e347a6f501fb01e
+   zh: e0e4ef7aadcf80ec
+ /deepseek-ai-dsh-cua/understand-the-implementation:
+-  en: 4ca9b31c24bc0d3c
+-  zh: 058047a74363a9e5
++  en: 9c3ddea17a916091
++  zh: 11efaef09f835726
+ /deepseek-ai-dsh-cua/further-exploration:
+   en: 1204816f492b9564
+   zh: d72f2bc47a264aa3
+diff --git a/packages/computer-use/cua/README.md b/packages/computer-use/cua/README.md
+index cdae87db..adac4693 100644
+--- a/packages/computer-use/cua/README.md
++++ b/packages/computer-use/cua/README.md
+@@ -90,11 +90,11 @@ The Session panel adds a Computer use activity section (`id: 'computer-use-apps'
+ 
+ Enabling from the plugin list or detail page shows setup guidance when system permissions need attention, with **Later** and **Open settings** actions. Choose the default for new sessions in **Settings → Agent presets**.
+ 
+-The **Saved application permissions** section lists **Always allow** and **Always deny** applications (applications saved with **Remember my choice for this app**). Denying without **Remember my choice for this app** refuses only that request, so later requests prompt again without adding the application to this page. Session-only grants remain effective within their conversation and its delegated subagents and are omitted from this page. **Ask again** on an allowed application removes its saved always-allow decision without interrupting active sessions that already have access; other sessions and future sessions will prompt again. **Ask again** on a denied application clears that application’s persistent denial and session refusal records so future requests prompt again without granting access.
++The **Saved application permissions** section lists **Always allow** and **Always deny** applications (applications saved with **Remember my choice for this app**). Denying without **Remember my choice for this app** refuses only that request, so later requests prompt again without adding the application to this page. Session-only grants remain effective within their conversation and its delegated subagents and are omitted from this page. **Ask again** on an allowed application removes saved and session grants, invalidates active handles and waits for cancelled operations to settle. Other applications on the same connection keep their handles and active work. Selecting the revoked application requires a new decision even if the helper reuses its handle. **Ask again** on a denied application clears that application’s persistent denial and session refusal records so future requests prompt again without granting access.
+ 
+ Platform providers can report permission attributes with each selection. A selection matches a saved decision when an attribute of the same name shares a value; the match adds the selection's values to that decision, so later selections can match through values learned from intermediate ones. Providers without attributes, including macOS, match by authorization ID alone. Matching never turns a session grant into an always-allowed grant. Decisions connected by shared attributes appear as one entry, and **Ask again** applies to all of them. Attributes are not displayed.
+ 
+-The `ui-cua` entry stores the profile switch `enabled` (on by default) and the permission-page settings `blockSystemInput`, `blockPreview`, and `blockAnimations`; platform providers own native configuration.
++The `ui-cua` entry stores the profile switch `enabled` (off by default) and the permission-page settings `blockSystemInput`, `blockPreview`, and `blockAnimations`; platform providers own native configuration.
+ 
+ <a id="computer-use-skill-switch"></a>
+ ### Computer-use skill switch
+@@ -128,7 +128,7 @@ The [permission store](src/permission-store.ts) uses `storageDomain` with the co
+ 
+ Host plugins can observe CUA operations through the `emit` event `cua/operation-submit`. CUA emits it once for each native request of an operation, inside or outside a turn, after application consent admits an operation that names an application handle. `sessionId` and `method` identify the Session and the operation. `target` is omitted when the arguments carry no application handle; otherwise its `appId` and `appName` identify the application whose consent decision admitted the operation, and its `windowId` is the provider-issued window when the arguments name one. `useSystemInput` appears on `mouseMove`, `toggleMouse`, `click`, `drag`, `pressKey` and `sendKeyEvent`: true for system keyboard or mouse input and false for the provider default; a mouse-button release omits it because it follows the route of its press. The field reports the requested route, not its effect: the reply of `mouseMove` reports the route taken and whether the system pointer moved. `finished` resolves when the native request settles, whether it succeeded, failed or was cancelled. Its value carries `windowId` when a successful `activate` or `show` reports the window that it brought to the foreground or restored, so a listener can follow an operation whose arguments name no window; the value of every other request is empty. Listener failures are logged and do not affect the operation.
+ 
+-A second event, `cua/operation-prepare`, follows once the native helper has made every check that refuses the request before it acts; the operation can still fail afterwards. CUA asks the helper for it only on requests submitted while the event has a listener, so a Host without a listener exchanges the same frames with the helper as before and no operation is delayed. A request that the helper refuses emits nothing. It is a `parallel` event: `sessionId` and `method` name the Session and the operation, and `windowId` is the window that the arguments name, when they name one. `input` describes what the operation is about to send. For `mouseMove`, `click`, `drag`, `scroll`, `setValue`, `performAction` and `invoke` on a named window it is `{ type: 'pointer', x, y, gesture }`: the position, in the window coordinates of the operation's own `x` and `y` arguments, and the gesture (`move`, `click` or `drag`). An element operation reports the center of its element. An operation that names no window, or whose position lies outside the window, carries no pointer input. For `pressKey` and `sendKeyEvent` it is `{ type: 'key', key, modifiers, direction }`, with `direction` only for `sendKeyEvent`, and for `typeText` and `paste` it is `{ type: 'text', text }`. Every other operation carries no `input`. Only an operation with pointer input waits: the helper acts after every listener settles, and it stops waiting after two seconds, or earlier at the instant one second before the request's deadline, less the time that the click or drag itself takes; a request with less time than that emits the event and does not wait. The request does not hold the helper's desktop queue during the wait, so requests of other connections proceed. After the wait it takes its place in the queue again and the helper makes every check again: an operation whose window moved or resized fails with `WINDOW_CHANGED`, and one that a check now refuses, for example because the user became active or the window left the foreground, fails with the error of that check. Nothing is sent in either case. Every other operation, including a key or mouse-button release, acts at once, whatever its listeners do. The text of `typeText` and `paste` reaches every listener exactly as the Agent submitted it and can contain passwords and other secrets; mount only listeners that are trusted with it. Listener failures are logged and do not affect the operation.
++A second event, `cua/operation-prepare`, follows once the native helper has made every check that refuses the request before it acts; the operation can still fail afterwards. CUA asks the helper for it only on requests submitted while the event has a listener, so a Host without a listener exchanges the same frames with the helper as before and no operation is delayed. A request that the helper refuses emits nothing. It is a `parallel` event: `sessionId` and `method` name the Session and the operation, and `windowId` is the window that the arguments name, when they name one. `input` describes what the operation is about to send. For `mouseMove`, `click`, `drag`, `scroll`, `setValue`, `performAction` and `invoke` on a named window it is `{ type: 'pointer', x, y, gesture }`: the position, in the window coordinates of the operation's own `x` and `y` arguments, and the gesture (`move`, `click` or `drag`). An element operation reports the center of its element. An operation that names no window, or whose position lies outside the window, carries no pointer input. For `pressKey` and `sendKeyEvent` it is `{ type: 'key', key, modifiers, direction }`, with `direction` only for `sendKeyEvent`, and for `typeText` and `paste` it is `{ type: 'text', length }`. Every other operation carries no `input`. Only an operation with pointer input waits: the helper acts after every listener settles, and it stops waiting after two seconds, or earlier at the instant one second before the request's deadline, less the time that the click or drag itself takes; a request with less time than that emits the event and does not wait. The request does not hold the helper's desktop queue during the wait, so requests of other connections proceed. After the wait it takes its place in the queue again and the helper makes every check again: an operation whose window moved or resized fails with `WINDOW_CHANGED`, and one that a check now refuses, for example because the user became active or the window left the foreground, fails with the error of that check. Nothing is sent in either case. Every other operation, including a key or mouse-button release, acts at once, whatever its listeners do. `length` counts UTF-16 code units. Listeners receive no typed or pasted text. Listener failures are logged and do not affect the operation.
+ 
+ Legacy `allowedApps` are imported on first store access and never reapplied after migration. The old configuration can be removed after checking the permission page. Saved grants, remembered denials and the option to ask again are durable; the page still omits conversation-only grants and one-time denials. The Host offers and accepts remembered allow and deny choices only with persistent profile storage. Standalone compositions without a profile retain only process-local decisions; a profile without domain storage refuses authorization operations.
+ 
+diff --git a/packages/computer-use/cua/README.zh.md b/packages/computer-use/cua/README.zh.md
+index 3d4cc165..b96adc8d 100644
+--- a/packages/computer-use/cua/README.zh.md
++++ b/packages/computer-use/cua/README.zh.md
+@@ -90,11 +90,11 @@ macOS 和 Windows 的**允许请求使用系统鼠标和键盘**开关都默认
+ 
+ 从插件列表或详情页启用后，系统权限尚未就绪时会显示设置引导，提供“稍后”和“前往设置”。新会话的默认模式可在全局设置的“Agent 预设”页面选择。
+ 
+-“已保存的应用权限”分区展示“始终允许”和“始终拒绝”的应用（勾选“记住对此应用的选择”后保存的决定）。未勾选“记住对此应用的选择”时的拒绝仅对本次请求生效，后续请求仍会弹出确认框，不会写入此页面。会话授权在其对话及其委派子智能体中生效，详情页不展示这类应用。对已允许应用点击“再次询问”仅移除其已保存的始终允许决定，不打断已获得该应用权限的运行中会话；其他会话及后续新会话再次请求该应用时会重新询问。对已拒绝应用点击“再次询问”会清除该应用的持久拒绝记录与各会话的拒绝记录，使后续请求重新询问且不直接授予权限。
++“已保存的应用权限”分区展示“始终允许”和“始终拒绝”的应用（勾选“记住对此应用的选择”后保存的决定）。未勾选“记住对此应用的选择”时的拒绝仅对本次请求生效，后续请求仍会弹出确认框，不会写入此页面。会话授权在其对话及其委派子智能体中生效，详情页不展示这类应用。对已允许应用点击“再次询问”会撤销已保存的授权和会话授权，使活跃句柄失效，并等待取消的操作结束。共享同一连接的其他应用保留句柄和在途操作。即使原生助手复用句柄，重新选择被撤销的应用时也需要重新确认。对已拒绝应用点击“再次询问”会清除该应用的持久拒绝记录与各会话的拒绝记录，使后续请求重新询问且不直接授予权限。
+ 
+ 平台提供方可以随每次选择报告权限属性。同名属性存在相同值时，选择即匹配已保存的决定，匹配后该选择的属性值会加入这项决定，因此后续选择可以通过中间选择补充的值匹配。不提供属性的提供方（包括 macOS）只按授权 ID 匹配。匹配不会把会话授权变为始终允许。通过共同属性关联的决定在页面中显示为一项，“再次询问”作用于其中全部记录。属性不在界面中展示。
+ 
+-`ui-cua` 保存总开关 `enabled`（默认开启）和权限页设置 `blockSystemInput`、`blockPreview`、`blockAnimations`。平台驱动管理原生配置。
++`ui-cua` 保存总开关 `enabled`（默认关闭）和权限页设置 `blockSystemInput`、`blockPreview`、`blockAnimations`。平台驱动管理原生配置。
+ 
+ <a id="computer-use-skill-switch"></a>
+ ### computer-use skill 开关
+@@ -128,7 +128,7 @@ macOS 和 Windows 的**允许请求使用系统鼠标和键盘**开关都默认
+ 
+ Host 插件可通过 `emit` 事件 `cua/operation-submit` 观察 CUA 的操作。CUA 每向原生客户端提交一次操作请求就发出一次，轮次内外都发；参数带应用句柄的操作在应用授权放行之后发出。`sessionId` 和 `method` 标识会话和操作。参数不带应用句柄时省略 `target`；否则 `appId` 和 `appName` 标识放行该操作的授权决定所对应的应用，参数指定窗口时 `windowId` 是提供方签发的窗口标识。`useSystemInput` 只出现在 `mouseMove`、`toggleMouse`、`click`、`drag`、`pressKey` 和 `sendKeyEvent` 上：true 表示系统键鼠输入，false 表示提供方默认方式；松开鼠标按键时省略该字段，因为松开沿用按下时的方式。该字段表示请求的方式，不表示实际效果：`mouseMove` 的回复报告实际路线和系统指针是否移动。`finished` 在这次原生请求结束时兑现，无论成功、失败还是取消。成功的 `activate` 或 `show` 报告了它带到前台或恢复的窗口时，兑现的值带有 `windowId`，监听器因此能跟上参数里没有指明窗口的操作；其他请求兑现的值为空。监听器失败只记录日志，不影响操作。
+ 
+-第二个事件 `cua/operation-prepare` 在原生 helper 做完所有能在执行前拒绝请求的检查之后触发；操作此后仍可能失败。只有提交请求时该事件有监听器，CUA 才向 helper 要这一帧，因此没有监听器的 Host 与 helper 之间的帧和以前相同，任何操作都不会被推迟。被 helper 拒绝的请求不触发事件。它是 `parallel` 事件：`sessionId` 和 `method` 标识会话和操作，参数指定了窗口时 `windowId` 是该窗口。`input` 描述操作即将发送的输入。`mouseMove`、`click`、`drag`、`scroll`、`setValue`、`performAction` 和 `invoke` 指定窗口时，它是 `{ type: 'pointer', x, y, gesture }`：落点和手势（`move`、`click` 或 `drag`），坐标系与该操作自身的 `x`、`y` 参数相同。按元素的操作报告元素的中心点。没有指定窗口，或落点在窗口之外的操作不带指针输入。`pressKey` 和 `sendKeyEvent` 的 `input` 是 `{ type: 'key', key, modifiers, direction }`，只有 `sendKeyEvent` 带 `direction`；`typeText` 和 `paste` 的是 `{ type: 'text', text }`。其他操作不带 `input`。只有带指针输入的操作会等待：helper 等所有监听器结束后才执行，最多等两秒；请求截止前一秒再减去点击或拖拽自身所需的时间早于这个时刻时，等到那时为止；剩余时间不足时仍触发事件，但不等待。等待期间请求不占用 helper 的桌面队列，其他连接的请求照常执行。等待结束后它重新排队，helper 把所有检查再做一遍：窗口移动或改变大小的操作以 `WINDOW_CHANGED` 失败；被某项检查拒绝的操作（例如用户重新开始操作，或窗口不再位于前台）以该检查的错误失败。两种情况都不发送任何输入。其他操作，包括按键和鼠标按键的释放，都立即执行，与监听器是否结束无关。`typeText` 和 `paste` 的文本按 Agent 提交的原样交给每个监听器，其中可能包含密码等机密；只装载可以接触这些内容的监听器。监听器失败只记录日志，不影响操作。
++第二个事件 `cua/operation-prepare` 在原生 helper 做完所有能在执行前拒绝请求的检查之后触发；操作此后仍可能失败。只有提交请求时该事件有监听器，CUA 才向 helper 要这一帧，因此没有监听器的 Host 与 helper 之间的帧和以前相同，任何操作都不会被推迟。被 helper 拒绝的请求不触发事件。它是 `parallel` 事件：`sessionId` 和 `method` 标识会话和操作，参数指定了窗口时 `windowId` 是该窗口。`input` 描述操作即将发送的输入。`mouseMove`、`click`、`drag`、`scroll`、`setValue`、`performAction` 和 `invoke` 指定窗口时，它是 `{ type: 'pointer', x, y, gesture }`：落点和手势（`move`、`click` 或 `drag`），坐标系与该操作自身的 `x`、`y` 参数相同。按元素的操作报告元素的中心点。没有指定窗口，或落点在窗口之外的操作不带指针输入。`pressKey` 和 `sendKeyEvent` 的 `input` 是 `{ type: 'key', key, modifiers, direction }`，只有 `sendKeyEvent` 带 `direction`；`typeText` 和 `paste` 的是 `{ type: 'text', length }`。其他操作不带 `input`。只有带指针输入的操作会等待：helper 等所有监听器结束后才执行，最多等两秒；请求截止前一秒再减去点击或拖拽自身所需的时间早于这个时刻时，等到那时为止；剩余时间不足时仍触发事件，但不等待。等待期间请求不占用 helper 的桌面队列，其他连接的请求照常执行。等待结束后它重新排队，helper 把所有检查再做一遍：窗口移动或改变大小的操作以 `WINDOW_CHANGED` 失败；被某项检查拒绝的操作（例如用户重新开始操作，或窗口不再位于前台）以该检查的错误失败。两种情况都不发送任何输入。其他操作，包括按键和鼠标按键的释放，都立即执行，与监听器是否结束无关。`length` 以 UTF-16 代码单元为单位。监听器不会收到键入或粘贴的原文。监听器失败只记录日志，不影响操作。
+ 
+ 旧 `allowedApps` 只在首次访问存储时导入，迁移后不再应用。确认权限页显示正确后，可以删除旧配置。持久授权、记住的拒绝和允许再次询问均持久化，页面仍不显示仅对某个会话生效的许可和单次拒绝。只有 profile 的权限存储支持持久化时，Host 才提供并接受记住允许或拒绝的选择。没有 profile 的独立组合只保留进程内决定；有 profile 但缺少域存储的组合会拒绝授权操作。
+ 
+diff --git a/packages/computer-use/cua/src/access.ts b/packages/computer-use/cua/src/access.ts
+index de5be223..a3a3f9f3 100644
+--- a/packages/computer-use/cua/src/access.ts
++++ b/packages/computer-use/cua/src/access.ts
+@@ -286,9 +286,9 @@ export class CuaAccess extends TypertRemoteService {
+   }
+ 
+   /**
+-   * Remove saved always-allow consent so future sessions ask again without interrupting active sessions.
++   * Revoke saved and session grants, invalidate active handles and cancel current operations for the application.
+    * @param id Application identity displayed on the permission page.
+-   * @returns Completion after the saved decision is removed.
++   * @returns Completion after the grant removal is saved and cancelled operations settle.
+    */
+   @Remote
+   revoke(id: CuaApplicationId): Promise<void> { return this.policy.revoke(id) }
+diff --git a/packages/computer-use/cua/src/application-access.ts b/packages/computer-use/cua/src/application-access.ts
+index b60b8d2c..d43faff6 100644
+--- a/packages/computer-use/cua/src/application-access.ts
++++ b/packages/computer-use/cua/src/application-access.ts
+@@ -9,6 +9,7 @@ import { z } from 'zod'
+ import { applicationAccessDisplay, sessionApplicationAccessDisplay } from './locales.ts'
+ import { CUA_FIRST_USE_MACOS_DETAIL, CUA_FIRST_USE_QUESTION } from './first-use.ts'
+ import { NativeError, type NativeClient } from './native-client.ts'
++import { releaseRevokedInputs } from './held-inputs.ts'
+ import type { CuaAppHandle } from './types.ts'
+ import type { CuaApplicationGrant, CuaApplicationId } from './application-types.ts'
+ import type { CuaApplicationState } from './access-types.ts'
+@@ -42,6 +43,7 @@ interface Selection {
+ interface ClientSelections {
+   agent: Agent
+   handles: Map<CuaAppHandle, Selection>
++  pendingReleases: number
+   offFailed: () => void
+ }
+ interface PendingSelection {
+@@ -56,6 +58,18 @@ interface ActiveOperation {
+   done: PromiseWithResolvers<void>
+ }
+ 
++/** Invalidate prior handles while preserving session refusals and saved denials. */
++function revokeGrants(permission: ApplicationPermission): ApplicationPermission {
++  const { always: _always, ...rest } = permission
++  return {
++    ...rest,
++    revoked: permission.revoked + 1,
++    sessions: Object.fromEntries(Object.entries(permission.sessions).map(([sessionId, session]) => [
++      sessionId, session.decision === 'allow' ? { ...session, decision: 'ask' as const, revision: session.revision + 1 } : session,
++    ])),
++  }
++}
++
+ /** Owns application consent and enforces saved allow/deny decisions across sessions. */
+ export class ApplicationAccess {
+   private readonly clients = new Map<NativeClient, ClientSelections>()
+@@ -158,27 +172,35 @@ export class ApplicationAccess {
+   }
+ 
+   /**
+-   * Remove saved always-allow decisions so future sessions ask again without interrupting active sessions.
++   * Remove saved always-allow decisions and immediately abort active handles and in-flight operations for the revoked
++   * application group so revoked access cannot continue executing.
+    * @param id Application identity shown in the permission page.
+-   * @returns Completion after the saved decision is removed.
++   * @returns Completion after the saved decision is removed and active operations have settled.
+    */
+   async revoke(id: CuaApplicationId): Promise<void> {
+     this.lifetime.signal.throwIfAborted()
+     id = ApplicationAuthorizationResult.shape.id.parse(id)
++    const revokedIds = new Set<CuaApplicationId>([id])
+     await this.options.store.withState(this.lifetime.signal, async (transaction) => {
+       const applications = { ...transaction.state.applications }
+       let changed = false
+       for (const [member, app] of matchingApplications(applications, { id })) {
+-        if (app.always === undefined) continue
+-        if (!this.options.store.persistent) {
++        revokedIds.add(member)
++        const hasSessionAllow = Object.values(app.sessions).some(session => session.decision === 'allow')
++        if (app.always === undefined && !hasSessionAllow) continue
++        if (app.always !== undefined && !this.options.store.persistent) {
+           throw new NativeError('APP_PERMISSION_NOT_PERSISTENT', 'Application permissions cannot be saved in this composition')
+         }
+         changed = true
+-        const { always: _always, ...rest } = app
+-        applications[member] = rest
++        applications[member] = revokeGrants(app)
+       }
+       if (changed) await transaction.save({ ...transaction.state, applications })
+     })
++    const clients = new Set<NativeClient>()
++    const operations = new Set<ActiveOperation>()
++    for (const member of revokedIds) this.abortMember(member, clients, operations)
++    try { await this.finishRevocation(clients, revokedIds) }
++    finally { await Promise.allSettled([...operations].map(operation => operation.done.promise)) }
+   }
+ 
+   /** Clear persistent denials and session refusals without granting access or restoring old handles.
+@@ -304,7 +326,9 @@ export class ApplicationAccess {
+     const selection = () => this.withOperation(agent, client, identity, signal, async (signal, op) => {
+       signal.throwIfAborted()
+       const existing = client.disposed ? undefined : this.clients.get(client)?.handles.get(handle)
+-      if (existing) {
++      // The helper may return the same native handle on a new getApp. A revoked
++      // selection needs fresh consent, even when that connection is still live.
++      if (existing && !existing.lifetime.signal.aborted) {
+         identity.id = existing.identity.id
+         const permitted = await this.options.store.withState(signal, async (transaction) => {
+           const app = transaction.state.applications[identity.id]
+@@ -313,7 +337,7 @@ export class ApplicationAccess {
+           return true
+         })
+         if (permitted) return
+-        this.invalidate(identity.id, agent)
++        await this.invalidate(identity.id, agent)
+         throw new NativeError('APP_ACCESS_REVOKED', 'Application access changed; acquire a fresh application handle after consent')
+       }
+       const requireOpenClient = () => {
+@@ -435,6 +459,7 @@ export class ApplicationAccess {
+         state = {
+           agent,
+           handles: new Map<CuaAppHandle, Selection>(),
++          pendingReleases: 0,
+           offFailed: client.onFailed(() => { this.notifyHandlesChanged() }),
+         }
+         this.clients.set(client, state)
+@@ -517,7 +542,7 @@ export class ApplicationAccess {
+       const permitted = await this.options.store.withState(lifetime, ({ state: permissions }) =>
+         this.permitted(selected, permissions.applications[selected.identity.id]))
+       if (!permitted) {
+-        this.invalidate(selected.identity.id, state.agent)
++        await this.invalidate(selected.identity.id, state.agent)
+         throw new NativeError('APP_ACCESS_REVOKED', 'Application access was revoked; stop using this application')
+       }
+       if (client.disposed) throw new NativeError('NATIVE_CLOSED', 'Helper is closed; acquire fresh application handles')
+@@ -644,14 +669,7 @@ export class ApplicationAccess {
+             const hasAllow = permission.always !== undefined
+               || Object.values(permission.sessions).some(session => session.decision === 'allow')
+             if (!recordSelf && !hasAllow) continue
+-            const { always: _always, ...rest } = permission
+-            applications[member] = {
+-              ...rest,
+-              revoked: permission.revoked + 1,
+-              sessions: Object.fromEntries(Object.entries(permission.sessions).map(([sessionId, session]) => [
+-                sessionId, session.decision === 'allow' ? { ...session, decision: 'ask' as const, revision: session.revision + 1 } : session,
+-              ])),
+-            }
++            applications[member] = revokeGrants(permission)
+           }
+           if (recordSelf) {
+             const { attributes: _attributes, ...grant } = identity
+@@ -701,10 +719,35 @@ export class ApplicationAccess {
+     }
+     if (clients.size > 0) this.notifyHandlesChanged()
+   }
+-  private invalidate(id: CuaApplicationId, agent: Agent): void {
++  private invalidate(id: CuaApplicationId, agent: Agent): Promise<void> {
+     const clients = new Set<NativeClient>()
+     this.abortMember(id, clients, new Set(), agent)
+-    for (const client of clients) client.invalidate()
++    return this.finishRevocation(clients, new Set([id]))
++  }
++  private async finishRevocation(clients: Set<NativeClient>, ids: Set<CuaApplicationId>): Promise<void> {
++    // A single helper serves multiple applications. Closing it rejects every
++    // outstanding request, including work outside the revoked group.
++    const results = await Promise.allSettled([...clients].map(async (client) => {
++      const selections = this.clients.get(client)
++      const handles = new Set<string>()
++      for (const [handle, selection] of selections?.handles ?? []) {
++        if (ids.has(selection.identity.id)) handles.add(handle)
++      }
++      if (selections) {
++        // Aborting the last selection can precede its turn in the input cleanup queue.
++        // Only the final waiter may retire the shared connection.
++        selections.pendingReleases++
++        try {
++          if (handles.size) await releaseRevokedInputs(client, handles)
++        } finally {
++          selections.pendingReleases--
++        }
++        if (selections.pendingReleases || [...selections.handles.values()].some(selection => !selection.lifetime.signal.aborted)) return
++      }
++      if ([...this.active].some(operation => operation.client === client && !operation.controller.signal.aborted)) return
++      client.invalidate()
++    }))
++    for (const result of results) if (result.status === 'rejected') throw result.reason
+   }
+   private notifyHandlesChanged(): void {
+     for (const listener of [...this.handleListeners]) {
+diff --git a/packages/computer-use/cua/src/held-inputs.ts b/packages/computer-use/cua/src/held-inputs.ts
+index b21eea76..779680bb 100644
+--- a/packages/computer-use/cua/src/held-inputs.ts
++++ b/packages/computer-use/cua/src/held-inputs.ts
+@@ -1,7 +1,7 @@
+ /** Native-owned held input, program-end reminders, and failure/cancellation cleanup. */
+ import type { Context } from '@deepseek-ai/cordis'
+ import { emitAgentEvent, type Agent } from '@deepseek-ai/dsh-agent'
+-import { createUserMessage } from '@deepseek-ai/dsh-llm'
++import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
+ import { RUN_CODE_NAME, type ToolExecution } from '@deepseek-ai/dsh-tools'
+ import { z } from 'zod'
+ import { NativeError, type NativeClient } from './native-client.ts'
+@@ -24,31 +24,92 @@ function renderInputs(inputs: z.infer<typeof heldInputs>, state: 'held' | 'relea
+     '</system-reminder>'].join('\n')
+ }
+ 
++const tracked = new WeakMap<NativeClient, InputOwner>()
++
++/** Release only presses belonging to revoked selections, including those from earlier turns.
++ * @param client Connection shared by one agent's applications.
++ * @param handles Revoked native handles on this connection.
++ * @returns Completion after native verification, or undefined when no input is tracked.
++ */
++export function releaseRevokedInputs(client: NativeClient, handles: ReadonlySet<string>): Promise<void> | undefined {
++  return tracked.get(client)?.releaseHandles(client, handles)
++}
++
+ class InputOwner {
+   readonly controller = new AbortController()
+   private client: NativeClient | undefined
+   private removeCleanup: (() => void) | undefined
+   private notifySessionOnRelease = false
++  private pending: Promise<void> | undefined
+   closing: Promise<z.infer<typeof heldInputs>> | undefined
+ 
+   constructor(private readonly failed: (error: unknown) => void,
+-    private readonly released: (inputs: z.infer<typeof heldInputs>) => void) {}
++    private readonly released: (inputs: z.infer<typeof heldInputs>, remaining: z.infer<typeof heldInputs>) => void) {}
+ 
+   track(client: NativeClient, inTurn: boolean): void {
+     this.controller.signal.throwIfAborted()
+-    this.notifySessionOnRelease ||= inTurn
+-    if (this.client) return
++    if (this.client) {
++      this.notifySessionOnRelease ||= inTurn
++      return
++    }
+     this.removeCleanup = client.registerCleanup(async (canRequest) => { await this.close(canRequest) })
++    this.notifySessionOnRelease = inTurn
+     this.client = client
++    tracked.set(client, this)
++  }
++
++  private untrack(): void {
++    if (this.client) tracked.delete(this.client)
++    this.removeCleanup?.()
++    this.removeCleanup = undefined
++    this.client = undefined
++  }
++
++  releaseHandles(client: NativeClient, handles: ReadonlySet<string>): Promise<void> {
++    if (this.closing) return this.closing.then(() => undefined)
++    // Native releaseHeldInputs clears the entire connection. Replay only matching
++    // releases, in reverse press order, without admitting new work for the owner.
++    return this.pending = (this.pending ?? Promise.resolve()).then(async () => {
++      if (client !== this.client) return
++      const read = async () => {
++        const inputs = heldInputs.parse(await client.requestCleanup('getHeldInputs', {}))
++        if (!inputs.length) this.untrack()
++        return inputs
++      }
++      try {
++        const presses = (await read()).filter(input => handles.has(input.appHandle))
++        if (!presses.length) return
++        for (const input of presses.reverse()) {
++          const target = { appHandle: input.appHandle, direction: 'up',
++            ...input.windowId === undefined ? {} : { windowId: input.windowId } }
++          if (input.kind === 'key') {
++            await client.requestCleanup('sendKeyEvent', { ...target, key: input.key,
++              ...input.mode === 'system' ? { useSystemInput: true } : {} })
++          } else {
++            await client.requestCleanup('toggleMouse', { ...target, mouseButton: input.button })
++          }
++        }
++        const remaining = await read()
++        if (remaining.some(input => handles.has(input.appHandle))) {
++          throw new NativeError('INPUT_CLEANUP_UNCONFIRMED', 'Revoked application still holds input')
++        }
++        if (this.notifySessionOnRelease) this.released(presses, remaining)
++      } catch (cause) {
++        const error = new NativeError('INPUT_CLEANUP_UNCONFIRMED', 'Could not confirm input release after revocation. Inspect the desktop manually', { cause })
++        this.controller.abort()
++        client.invalidate()
++        this.failed(error)
++        throw error
++      }
++    })
+   }
+ 
+   async reminder(inTurn: boolean): Promise<string | undefined> {
++    await this.pending
+     if (this.closing || !this.client) return
+     const inputs = heldInputs.parse(await this.client.request('getHeldInputs', {}, this.controller.signal))
+     if (inputs.length === 0) {
+-      this.removeCleanup?.()
+-      this.removeCleanup = undefined
+-      this.client = undefined
++      this.untrack()
+       return
+     }
+     this.notifySessionOnRelease ||= inTurn
+@@ -59,30 +120,31 @@ class InputOwner {
+     this.controller.abort()
+     return this.closing ??= Promise.resolve().then(async () => {
+       try {
++        await this.pending
+         if (!this.client) return []
+         if (!canRequest) throw new NativeError('INPUT_CLEANUP_UNCONFIRMED', 'Native connection closed before held-input cleanup was confirmed. Inspect the desktop manually before starting a new task')
+         const released = heldInputs.parse(await this.client.requestCleanup('releaseHeldInputs', {}))
+-        if (this.notifySessionOnRelease) this.released(released)
++        if (this.notifySessionOnRelease) this.released(released, [])
+         return released
+       } catch (error) {
+         this.failed(error)
+         throw error
+       } finally {
+-        this.removeCleanup?.()
+-        this.removeCleanup = undefined
++        this.untrack()
+       }
+     })
+   }
+ 
+   async settled(): Promise<void> {
+-    try { await this.closing }
+-    catch (_cleanupFailed) { /* close reports the failure and disables this task's CUA operations. */ }
++    try { await (this.closing ?? this.pending) }
++    catch (_cleanupFailed) { /* Cleanup reports the failure and disables this task's CUA operations. */ }
+   }
+ }
+ 
+ /** One provider's held input owners; the helper remains the authority for which inputs are pressed. */
+ export class CuaHeldInputs {
+   private readonly owners = new WeakMap<Agent, InputOwner>()
++  private readonly currentNotice = new WeakMap<Agent, UserMessage['id']>()
+   // Post-execute policy may fail after a newer owner has acquired input for the same Agent.
+   private readonly programOwners = new WeakMap<ToolExecution, InputOwner>()
+   private readonly failures = new WeakMap<Agent, unknown>()
+@@ -91,6 +153,22 @@ export class CuaHeldInputs {
+   /** @param ctx - Provider scope owning input observers and program middleware. */
+   constructor(private readonly ctx: Context) {}
+ 
++  private clearHeldNotices(agent: Agent): void {
++    this.currentNotice.delete(agent)
++    for (const message of [...agent.inbox.nextStep, ...agent.inbox.nextTurn]) {
++      if (message.source.kind === 'cua-held-inputs') agent.inbox.remove(message.id)
++    }
++  }
++
++  private heldNotice(agent: Agent, text: string): UserMessage {
++    const notice = createUserMessage({
++      content: [{ type: 'text', text }],
++      source: { kind: 'cua-held-inputs', form: 'notice', summary: 'CUA inputs remain held' },
++    })
++    this.currentNotice.set(agent, notice.id)
++    return notice
++  }
++
+   /**
+    * Wait for cleanup and obtain an owner for a new operation.
+    * @param agent - Agent issuing a CUA operation.
+@@ -98,25 +176,25 @@ export class CuaHeldInputs {
+    */
+   async ready(agent: Agent): Promise<InputOwner> {
+     const previous = this.owners.get(agent)
+-    if (previous?.closing) await previous.settled()
++    if (previous) await previous.settled()
+     if (this.failures.has(agent)) throw new NativeError('INPUT_CLEANUP_UNCONFIRMED',
+       'CUA cleanup was not confirmed. All CUA operations are disabled for this task; inspect the desktop manually before starting a new task', { cause: this.failures.get(agent) })
+     const current = this.owners.get(agent)
+     if (current && !current.closing) return current
+     const owner = new InputOwner((error) => {
++      if (this.failures.has(agent)) return
+       this.failures.set(agent, error)
+       this.ctx.logger.error('CUA cleanup was not confirmed; all CUA operations are disabled for task %s: %s', agent.id, error)
+       emitAgentEvent(this.ctx, agent, 'agent/error', { turn: this.ctx.agents.turnBoundaryOf(agent.session).lastTurn, step: 0, error })
+-    }, (inputs) => {
++    }, (inputs, remaining) => {
+       try {
+-        for (const message of [...agent.inbox.nextStep, ...agent.inbox.nextTurn]) {
+-          if (message.source.kind === 'cua-held-inputs') agent.inbox.remove(message.id)
+-        }
++        this.clearHeldNotices(agent)
+         if (inputs.length === 0) return
+         agent.inject(createUserMessage({
+           content: [{ type: 'text', text: renderInputs(inputs, 'released') }],
+           source: { kind: 'cua-inputs-released', form: 'notice', summary: 'CUA inputs released' },
+         }))
++        if (remaining.length) agent.inject(this.heldNotice(agent, renderInputs(remaining, 'held')))
+       } catch (error) {
+         this.ctx.logger.error('CUA inputs were released but their notice could not be recorded for task %s: %s', agent.id, error)
+         emitAgentEvent(this.ctx, agent, 'agent/error', { turn: this.ctx.agents.turnBoundaryOf(agent.session).lastTurn, step: 0,
+@@ -168,21 +246,21 @@ export class CuaHeldInputs {
+           await releaseAfter(result.isError ? result.error.message : 'Program cancelled')
+         } else {
+           const owner = this.owners.get(agent)
+-          let text: string | undefined
+-          if (execution.parent === undefined) {
++          if (owner) this.programOwners.set(execution, owner)
++          if (owner && execution.parent === undefined) {
+             const inTurn = ctx.agents.turnBoundaryOf(agent.session).openTurnStartSeq !== null
+-            text = await owner?.reminder(inTurn).catch(async (error: unknown) => {
++            const text = await owner.reminder(inTurn).catch(async (error: unknown) => {
+               await releaseAfter(signal.aborted ? 'Program cancelled' : `Held-input query failed: ${String(error)}`)
+               throw error
+             })
+             // oxlint-disable-next-line typescript/no-unnecessary-condition -- Cancellation can arrive while the native state query awaits.
+             if (signal.aborted) { await releaseAfter('Program cancelled'); return result }
++            if (owner.closing || this.owners.get(agent) !== owner) return result
++            // A partial release may have queued a reminder while this program was still running.
++            // Its final native state supersedes that reminder even when no inputs remain.
++            if (this.currentNotice.has(agent)) this.clearHeldNotices(agent)
++            if (text) return { ...result, additionalContexts: [...result.additionalContexts ?? [], this.heldNotice(agent, text)] }
+           }
+-          if (owner) this.programOwners.set(execution, owner)
+-          if (text && !owner?.closing) return { ...result, additionalContexts: [...result.additionalContexts ?? [],
+-            createUserMessage({ content: [{ type: 'text', text }],
+-              source: { kind: 'cua-held-inputs', form: 'notice', summary: 'CUA inputs remain held' } }),
+-          ] }
+         }
+         return result
+       } finally {
+@@ -206,8 +284,9 @@ export class CuaHeldInputs {
+       return next()
+     })
+     yield ctx.on('agent/inbox/inserted', ({ agent, message }) => {
+-      // This live notification runs after append publication, so removal can safely write its own event.
+-      if (message.source.kind === 'cua-held-inputs' && this.owners.get(agent)?.closing) agent.inbox.remove(message.id)
++      // A program result can arrive after revocation replaced its deferred reminder.
++      if (message.source.kind === 'cua-held-inputs'
++        && (this.owners.get(agent)?.closing || this.currentNotice.get(agent) !== message.id)) agent.inbox.remove(message.id)
+     }, { prepend: true })
+     yield ctx.on('session/event', (session, event) => {
+       if (event.type !== 'turn/end') return
+diff --git a/packages/computer-use/cua/src/index.ts b/packages/computer-use/cua/src/index.ts
+index c6151c77..aeb47084 100644
+--- a/packages/computer-use/cua/src/index.ts
++++ b/packages/computer-use/cua/src/index.ts
+@@ -141,9 +141,9 @@ function parseRequest<T>(schema: z.ZodType<T>, args: unknown): T {
+ }
+ 
+ /** Native cancellation after the caller cancelled keeps its diagnostic; the tool registry records it as `ABORTED`. */
+-/** The key or text that a keyboard operation is about to send, as the operation named it. */
++/** The key or redacted text length that a keyboard operation is about to send. */
+ function keyboardInput(method: CuaOperation['method'], params: CuaOperation['params']): CuaOperationInput | undefined {
+-  if ((method === 'typeText' || method === 'paste') && 'text' in params) return { type: 'text', text: params.text }
++  if ((method === 'typeText' || method === 'paste') && 'text' in params) return { type: 'text', length: params.text.length }
+   if (method === 'pressKey' && 'key' in params) {
+     return { type: 'key', key: params.key, modifiers: ('modifiers' in params ? params.modifiers : undefined) ?? [] }
+   }
+@@ -634,7 +634,7 @@ export interface Config {
+ }
+ /** Expose the switches through the standard profile configuration form. */
+ export const Config = Schema.object({
+-  enabled: Schema.boolean().default(true).volatile(),
++  enabled: Schema.boolean().default(false).volatile(),
+   blockSystemInput: Schema.boolean().default(true).volatile(),
+   blockPreview: Schema.boolean().default(false).volatile(),
+   blockAnimations: Schema.boolean().default(false).volatile(),
+diff --git a/packages/computer-use/cua/src/types.ts b/packages/computer-use/cua/src/types.ts
+index 32bb23cd..26712e4f 100644
+--- a/packages/computer-use/cua/src/types.ts
++++ b/packages/computer-use/cua/src/types.ts
+@@ -57,13 +57,12 @@ export interface CuaOperationSubmitEvent {
+  * `key` is the key of `pressKey` or `sendKeyEvent` as the operation named it. `modifiers` are those of `pressKey`, and
+  * `direction` is that of `sendKeyEvent`.
+  *
+- * `text` is the text of `typeText` or `paste`, exactly as the operation submitted it; it can contain passwords and other
+- * secrets.
++ * `text` reports the UTF-16 code unit count of `typeText` or `paste` without disclosing the submitted string.
+  */
+ export type CuaOperationInput =
+   | { readonly type: 'pointer' } & NonNullable<NativePrepare['pointer']>
+   | { readonly type: 'key'; readonly key: string; readonly modifiers: readonly string[]; readonly direction?: 'down' | 'up' }
+-  | { readonly type: 'text'; readonly text: string }
++  | { readonly type: 'text'; readonly length: number }
+ 
+ /** A submitted operation that passed the native helper's checks and is about to act. */
+ export interface CuaOperationPrepareEvent {
+@@ -96,8 +95,8 @@ declare module '@deepseek-ai/cordis' {
+      * event had a listener, and never for a request that the helper refused. Only an operation with pointer input
+      * waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other
+      * operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of
+-     * `typeText` and `paste` receives the submitted text, which can contain secrets. A listener's rejection is logged
+-     * and does not prevent the operation.
++     * `typeText` and `paste` receives only the redacted text length, never the raw text. A listener's rejection is
++     * logged and does not prevent the operation.
+      * @param event - Session, operation, the window it names, and its pointer, key or text input.
+      * @mode parallel
+      */
+diff --git a/packages/computer-use/cua/tests/access.spec.ts b/packages/computer-use/cua/tests/access.spec.ts
+index 048afa62..b817c97b 100644
+--- a/packages/computer-use/cua/tests/access.spec.ts
++++ b/packages/computer-use/cua/tests/access.spec.ts
+@@ -98,38 +98,54 @@ it('requires another user decision after the permission page permits asking agai
+   await expect(f.access.run(f.client, handle, signal, async () => null)).rejects.toThrow('APP_ACCESS_REQUIRED')
+ })
+ 
+-it('persists a reusable identity and clears it for new sessions without interrupting active ones', async () => {
++it('revokes an active grant and asks again in both the same and a fresh session', async () => {
+   const f = await setup('Always allow')
+   await f.access.select(f.agent, f.client, handle, identity, signal)
+   expect(f.grants()).toEqual([{ id: identity.id, name: identity.name, executablePath: identity.executablePath }])
+   await f.ctx.cuaAccess.revoke(identity.id)
+   expect(f.grants()).toEqual([])
+-  expect(f.client.disposed).toBe(false)
+-  await expect(f.access.run(f.client, handle, signal, async () => 'active')).resolves.toBe('active')
+-  await f.access.select(f.agent, f.client, handle, identity, signal)
++  expect(f.client.disposed).toBe(true)
++  await expect(f.access.run(f.client, handle, signal, async () => 'active')).rejects.toThrow('APP_ACCESS_REVOKED')
+   expect(f.answer).toHaveBeenCalledOnce()
++  const replacement = new NativeClient(f.ctx, nativeConfig, unusedConnector)
++  f.answer.mockResolvedValueOnce({ answers: [{ id: 'cua-app-access', selected: ['Allow for this session'] }] })
++  await f.access.select(f.agent, replacement, handle, identity, signal)
++  expect(f.answer).toHaveBeenCalledTimes(2)
++  await expect(f.access.run(replacement, handle, signal, async () => 'fresh')).resolves.toBe('fresh')
++  await expect(f.access.run(f.client, handle, signal, async () => 'old')).rejects.toThrow('APP_ACCESS_REQUIRED')
+   const fresh = await f.ctx.agents.create({ sessionId: brandString<SessionId>('cua-after-ask-again') })
+   await f.access.select(fresh.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, identity, signal)
+-  expect(f.answer).toHaveBeenCalledTimes(2)
++  expect(f.answer).toHaveBeenCalledTimes(3)
+ })
+ 
+-it('completes revoke without cancelling or waiting for in-flight native operations', async () => {
++it('cancels in-flight native work and waits for cleanup before revoke completes', async () => {
+   const f = await setup('Always allow')
+   await f.access.select(f.agent, f.client, handle, identity, signal)
+   const entered = Promise.withResolvers<AbortSignal>()
+-  const release = Promise.withResolvers<string>()
+-  onTestFinished(() => { release.resolve('done') })
++  const cancelled = Promise.withResolvers<undefined>()
++  const release = Promise.withResolvers<undefined>()
+   const pending = f.access.run(f.client, handle, signal, async (operationSignal) => {
++    operationSignal.addEventListener('abort', () => { cancelled.resolve(undefined) }, { once: true })
+     entered.resolve(operationSignal)
+-    return release.promise
++    await release.promise
++    operationSignal.throwIfAborted()
+   })
++  const rejected = expect(pending).rejects.toThrow('APP_ACCESS_DENIED')
+   const operationSignal = await entered.promise
+-  await f.ctx.cuaAccess.revoke(identity.id)
+-  expect(f.grants()).toEqual([])
+-  expect(operationSignal.aborted).toBe(false)
+-  expect(f.client.disposed).toBe(false)
+-  release.resolve('done')
+-  await expect(pending).resolves.toBe('done')
++  let finished = false
++  const revoked = f.ctx.cuaAccess.revoke(identity.id).then(() => { finished = true })
++  try {
++    await Promise.race([cancelled.promise, revoked])
++    await setImmediate()
++    expect(f.grants()).toEqual([])
++    expect(operationSignal.aborted).toBe(true)
++    expect(f.client.disposed).toBe(true)
++    expect(finished).toBe(false)
++  } finally {
++    release.resolve(undefined)
++    await Promise.all([revoked, rejected])
++  }
++  expect(finished).toBe(true)
+ })
+ 
+ it('waits for native cancellation to finish during dispose', async () => {
+@@ -250,6 +266,42 @@ it('does not open a replacement control connection after provider disposal begin
+ })
+ 
+ 
++it('keeps unrelated work and handles live on the same client when revoking one application', async () => {
++  const f = await setup('Always allow')
++  const other = { ...identity, id: 'b'.repeat(64) as typeof identity.id }
++  const otherHandle = 'other-app' as CuaAppHandle
++  await f.access.select(f.agent, f.client, handle, identity, signal)
++  await f.access.select(f.agent, f.client, otherHandle, other, signal)
++  const started = Promise.withResolvers<undefined>()
++  const release = Promise.withResolvers<undefined>()
++  const ongoing = f.access.run(f.client, otherHandle, signal, async (active) => {
++    started.resolve(undefined)
++    await release.promise
++    active.throwIfAborted()
++    return 'completed'
++  })
++  await started.promise
++  try {
++    await f.ctx.cuaAccess.revoke(identity.id)
++    expect(f.client.disposed).toBe(false)
++    const dispatch = vi.fn(async () => 'stale')
++    await expect(f.access.run(f.client, handle, signal, dispatch)).rejects.toThrow('APP_ACCESS_REVOKED')
++    expect(dispatch).not.toHaveBeenCalled()
++  } finally {
++    release.resolve(undefined)
++    await expect(ongoing).resolves.toBe('completed')
++  }
++  await expect(f.access.run(f.client, otherHandle, signal, async () => 'active')).resolves.toBe('active')
++  expect(f.answer).toHaveBeenCalledTimes(2)
++  await f.access.select(f.agent, f.client, handle, identity, signal)
++  expect(f.answer).toHaveBeenCalledTimes(3)
++  await expect(f.access.run(f.client, handle, signal, async () => 'fresh')).resolves.toBe('fresh')
++  await f.ctx.cuaAccess.revoke(other.id)
++  expect(f.client.disposed).toBe(false)
++  await f.ctx.cuaAccess.revoke(identity.id)
++  expect(f.client.disposed).toBe(true)
++})
++
+ it('isolates other tasks and applications while revoking and forgetting one decision', async () => {
+   const f = await setup()
+   const owner = await f.ctx.agents.create({ sessionId: brandString<SessionId>('another-cua-task') })
+@@ -277,7 +329,7 @@ it('isolates other tasks and applications while revoking and forgetting one deci
+   await owner.dispose()
+ })
+ 
+-it('removes a grant whose save is already pending when another task clears it without interrupting active sessions', async () => {
++it('revokes a pending grant across sessions once the save completes', async () => {
+   const f = await setup()
+   await f.access.select(f.agent, f.client, handle, identity, signal)
+   const owner = await f.ctx.agents.create({ sessionId: brandString<SessionId>('cua-concurrent-save') })
+@@ -297,9 +349,12 @@ it('removes a grant whose save is already pending when another task clears it wi
+   await settledSelection
+   expect(f.grants()).toEqual([])
+   expect(f.save).toHaveBeenCalledTimes(2)
+-  expect(client.disposed).toBe(false)
+-  expect(f.client.disposed).toBe(false)
+-  await expect(f.access.run(client, handle, signal, async () => 'active')).resolves.toBe('active')
++  const dispatch = vi.fn(async () => 'stale')
++  for (const previous of [client, f.client]) {
++    expect(previous.disposed).toBe(true)
++    await expect(f.access.run(previous, handle, signal, dispatch)).rejects.toThrow('APP_ACCESS_REVOKED')
++  }
++  expect(dispatch).not.toHaveBeenCalled()
+   const fresh = await f.ctx.agents.create({ sessionId: brandString<SessionId>('cua-concurrent-save-fresh') })
+   await f.access.select(fresh.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, identity, signal)
+   expect(f.answer).toHaveBeenCalledTimes(3)
+@@ -341,15 +396,17 @@ it('projects restored persistent grants without showing the same application as
+   expect(f.answer).toHaveBeenCalledOnce()
+ })
+ 
+-it('clears a saved grant without stopping active helpers', async () => {
++it('invalidates the helper and prevents dispatch after a saved grant is cleared', async () => {
+   const f = await setup('Always allow')
+   const dispose = vi.spyOn(f.client, 'dispose')
+   await f.access.select(f.agent, f.client, handle, identity, signal)
+   await f.ctx.cuaAccess.revoke(identity.id)
+   expect(f.grants()).toEqual([])
+   expect(dispose).not.toHaveBeenCalled()
+-  expect(f.client.disposed).toBe(false)
+-  await expect(f.access.run(f.client, handle, signal, async () => 'still active')).resolves.toBe('still active')
++  expect(f.client.disposed).toBe(true)
++  const dispatch = vi.fn(async () => 'stale')
++  await expect(f.access.run(f.client, handle, signal, dispatch)).rejects.toThrow('APP_ACCESS_REVOKED')
++  expect(dispatch).not.toHaveBeenCalled()
+ })
+ 
+ it('rejects an answer for a helper that exits while the human question is pending', async () => {
+@@ -606,7 +663,7 @@ it('reports preview and animation preferences as applicable only while a plugin
+   expect([preview.mock.calls.length, animations.mock.calls.length, input.mock.calls.length]).toEqual([1, 1, 1])
+ })
+ 
+-it.each([[{}, 1], [{ enabled: false }, 0], [{ enabled: true }, 1]] as const)('with config %j applies %i runtime row that injects cuaEnabled', async (config, applied) => {
++it.each([[{}, 0], [{ enabled: false }, 0], [{ enabled: true }, 1]] as const)('with config %j applies %i runtime row that injects cuaEnabled', async (config, applied) => {
+   const ctx = new Context()
+   onTestFinished(() => ctx.fiber.dispose())
+   const entry = ctx.plugin(Cua, config)
+diff --git a/packages/computer-use/cua/tests/application-access.spec.ts b/packages/computer-use/cua/tests/application-access.spec.ts
+index 10cf4499..5805f0da 100644
+--- a/packages/computer-use/cua/tests/application-access.spec.ts
++++ b/packages/computer-use/cua/tests/application-access.spec.ts
+@@ -90,8 +90,8 @@ it('learns permission attributes across observations without requiring a common
+   expect(f.grants()[0]).not.toHaveProperty('attributes')
+   await f.access.revoke(launcher.id)
+   expect((await f.access.status()).allowedApps).toEqual([])
+-  await expect(f.access.run(f.client, handle, signal, async () => 'read')).resolves.toBe('read')
+-  await expect(f.access.run(client, 'later' as CuaAppHandle, signal, async () => 'read')).resolves.toBe('read')
++  await expect(f.access.run(f.client, handle, signal, async () => 'read')).rejects.toThrow('APP_ACCESS_REVOKED')
++  await expect(f.access.run(client, 'later' as CuaAppHandle, signal, async () => 'read')).rejects.toThrow('APP_ACCESS_REVOKED')
+   const fresh = await f.ctx.agents.create({ sessionId: brandString<SessionId>('attribute-after-revoke') })
+   await f.access.select(fresh.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, later, signal)
+   expect(f.answer).toHaveBeenCalledTimes(2)
+@@ -120,7 +120,7 @@ it('does not equate equal values from different attributes or match display name
+   expect(ApplicationAuthorizationResult.safeParse({ ...identity, attributes: { 'cua.id': ['b'.repeat(64)] } }).success).toBe(false)
+ })
+ 
+-it('clears all saved grants connected by a later observation without interrupting active sessions', async () => {
++it('clears all saved grants connected by a later observation and aborts active handles on revoke', async () => {
+   const f = await setup('Always allow')
+   const first = alias('a', { 'windows.aumid': ['A'] })
+   const second = alias('b', { 'windows.executablePath': ['B'] })
+@@ -132,14 +132,14 @@ it('clears all saved grants connected by a later observation without interruptin
+   expect((await f.access.status()).allowedApps).toHaveLength(1)
+   await f.access.revoke(second.id)
+   expect((await f.access.status()).allowedApps).toEqual([])
+-  await expect(f.access.run(f.client, handle, signal, async () => 'read')).resolves.toBe('read')
+-  await expect(f.access.run(f.client, 'second' as CuaAppHandle, signal, async () => 'read')).resolves.toBe('read')
++  await expect(f.access.run(f.client, handle, signal, async () => 'read')).rejects.toThrow('APP_ACCESS_REVOKED')
++  await expect(f.access.run(f.client, 'second' as CuaAppHandle, signal, async () => 'read')).rejects.toThrow('APP_ACCESS_REVOKED')
+   const fresh = await f.ctx.agents.create({ sessionId: brandString<SessionId>('attribute-after-clear') })
+   await f.access.select(fresh.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, first, signal)
+   expect(f.answer).toHaveBeenCalledTimes(3)
+ })
+ 
+-it('clears a connected record added before revoke runs its store transaction', async () => {
++it('clears a connected record added before revoke runs its store transaction and aborts its handles', async () => {
+   const f = await setup('Always allow')
+   const first = alias('a', { 'windows.aumid': ['A'] })
+   const second = alias('b', { 'windows.executablePath': ['B'] })
+@@ -152,7 +152,7 @@ it('clears a connected record added before revoke runs its store transaction', a
+   })
+   await f.access.revoke(first.id)
+   expect((await f.access.status()).allowedApps).toEqual([])
+-  await expect(f.access.run(f.client, 'second' as CuaAppHandle, signal, async () => 'read')).resolves.toBe('read')
++  await expect(f.access.run(f.client, 'second' as CuaAppHandle, signal, async () => 'read')).rejects.toThrow('APP_ACCESS_REVOKED')
+   const fresh = await f.ctx.agents.create({ sessionId: brandString<SessionId>('connected-after-clear') })
+   await f.access.select(fresh.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, second, signal)
+   expect(f.answer).toHaveBeenCalledTimes(3)
+@@ -188,7 +188,7 @@ it('refuses raw handle dispatch until getApp obtains consent', async () => {
+   expect(dispatch).not.toHaveBeenCalled()
+ })
+ 
+-it('reuses saved application consent across versions and copies and keeps active sessions running after revoke', async () => {
++it('reuses saved application consent across versions and copies and aborts active handles on revoke', async () => {
+   const f = await setup('Always allow')
+   const first = { ...identity, iconPath: 'C:\\versions\\one\\App.exe' }
+   await f.access.select(f.agent, f.client, handle, first, signal)
+@@ -203,8 +203,8 @@ it('reuses saved application consent across versions and copies and keeps active
+   await expect(f.access.run(client, nextHandle, signal, async () => 'second')).resolves.toBe('second')
+   await f.access.revoke(identity.id)
+   expect(f.grants()).toEqual([])
+-  await expect(f.access.run(f.client, handle, signal, async () => 'first')).resolves.toBe('first')
+-  await expect(f.access.run(client, nextHandle, signal, async () => 'second')).resolves.toBe('second')
++  await expect(f.access.run(f.client, handle, signal, async () => 'first')).rejects.toThrow('APP_ACCESS_REVOKED')
++  await expect(f.access.run(client, nextHandle, signal, async () => 'second')).rejects.toThrow('APP_ACCESS_REVOKED')
+   const third = await f.ctx.agents.create({ sessionId: brandString<SessionId>('cua-third-version') })
+   await f.access.select(third.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), nextHandle, updated, signal)
+   expect(f.answer).toHaveBeenCalledTimes(2)
+@@ -238,7 +238,7 @@ it('saves, reuses, and clears a native identity without executable path metadata
+   await expect(f.access.run(f.client, second, signal, async () => 'observed')).resolves.toBe('observed')
+   await f.access.revoke(identity.id)
+   expect(f.grants()).toEqual([])
+-  await expect(f.access.run(f.client, second, signal, async () => 'observed')).resolves.toBe('observed')
++  await expect(f.access.run(f.client, second, signal, async () => 'observed')).rejects.toThrow('APP_ACCESS_REVOKED')
+   const fresh = await f.ctx.agents.create({ sessionId: brandString<SessionId>('pathless-after-clear') })
+   await f.access.select(fresh.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), second, withoutPath, signal)
+   expect(f.answer).toHaveBeenCalledTimes(2)
+@@ -309,7 +309,7 @@ it('reuses session consent across application handles and connections without gr
+   await expect(f.access.run(replacement, 'restarted-app' as CuaAppHandle, signal, async () => 'read')).resolves.toBe('read')
+ })
+ 
+-it.each(['Allow for this session', 'Always allow'])('shares %s across installation paths and keeps handles active across revoke until Always deny', async (choice) => {
++it.each(['Allow for this session', 'Always allow'])('shares %s across installation paths and aborts handles immediately on revoke', async (choice) => {
+   const f = await setup(choice)
+   const copy = { ...identity, name: 'Second version', executablePath: '/Applications/Fixture Beta.app/Contents/MacOS/Fixture',
+     iconPath: '/Applications/Fixture Beta.app' }
+@@ -324,13 +324,6 @@ it.each(['Allow for this session', 'Always allow'])('shares %s across installati
+   }
+   await f.access.revoke(identity.id)
+   expect(f.grants()).toEqual([])
+-  for (const selected of [handle, secondHandle]) {
+-    await expect(f.access.run(f.client, selected, signal, async () => 'read')).resolves.toBe('read')
+-  }
+-  const other = await f.ctx.agents.create({ sessionId: brandString<SessionId>(`deny-${choice}`) })
+-  f.answer.mockResolvedValueOnce({ answers: [{ id: 'cua-app-access', selected: ['Always deny'] }] })
+-  await expect(f.access.select(other.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, identity, signal))
+-    .rejects.toThrow('APP_ACCESS_DENIED')
+   const dispatch = vi.fn(async () => 'must not run')
+   for (const selected of [handle, secondHandle]) {
+     await expect(f.access.run(f.client, selected, signal, dispatch)).rejects.toThrow('APP_ACCESS_REVOKED')
+@@ -646,7 +639,7 @@ it('enforces a removed saved grant from fresh storage before dispatch', async ()
+   expect(f.client.disposed).toBe(true)
+ })
+ 
+-it('keeps in-flight native work running on revoke and cancels it when another session chooses Always deny', async () => {
++it('aborts in-flight native work and invalidates handles immediately on revoke', async () => {
+   const f = await setup('Always allow')
+   await f.access.select(f.agent, f.client, handle, identity, signal)
+   const entered = Promise.withResolvers<AbortSignal>()
+@@ -660,19 +653,13 @@ it('keeps in-flight native work running on revoke and cancels it when another se
+   const operationSignal = await entered.promise
+   await f.access.revoke(identity.id)
+   expect(f.grants()).toEqual([])
+-  expect(operationSignal.aborted).toBe(false)
+-  expect(f.client.disposed).toBe(false)
+-  const other = await f.ctx.agents.create({ sessionId: brandString<SessionId>('cancel-via-always-deny') })
+-  f.answer.mockResolvedValueOnce({ answers: [{ id: 'cua-app-access', selected: ['Always deny'] }] })
+-  await expect(f.access.select(other.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, identity, signal))
+-    .rejects.toThrow('APP_ACCESS_DENIED')
++  expect(operationSignal.aborted).toBe(true)
+   await rejected
+   expect(f.client.disposed).toBe(true)
+   await expect(f.access.run(f.client, handle, signal, async () => null)).rejects.toThrow('APP_ACCESS_REVOKED')
+-  await f.access.retryApproval(identity.id)
+-  await f.save([{ id: identity.id, name: identity.name, executablePath: identity.executablePath }])
+   const replacement = new NativeClient(f.ctx, nativeConfig, unusedConnector)
+   await f.access.select(f.agent, replacement, handle, identity, signal)
++  expect(f.answer).toHaveBeenCalledTimes(2)
+   await expect(f.access.run(f.client, handle, signal, async () => null)).rejects.toThrow('APP_ACCESS_REQUIRED')
+   await expect(f.access.run(replacement, handle, signal, async () => 'fresh')).resolves.toBe('fresh')
+   f.access.forget(f.agent)
+@@ -766,7 +753,7 @@ it('asks separately for another session and a changed application identity', asy
+   expect(f.answer).toHaveBeenCalledTimes(3)
+ })
+ 
+-it('retains existing session consent after revoke while prompting new sessions', async () => {
++it('revokes existing session consent on revoke and requires fresh approval in the same and new sessions', async () => {
+   const f = await setup()
+   await f.access.select(f.agent, f.client, handle, identity, signal)
+   f.access.forget(f.agent)
+@@ -774,10 +761,10 @@ it('retains existing session consent after revoke while prompting new sessions',
+   expect((await f.access.status()).blockedApps).toEqual([])
+   const replacement = new NativeClient(f.ctx, nativeConfig, unusedConnector)
+   await f.access.select(f.agent, replacement, handle, identity, signal)
+-  expect(f.answer).toHaveBeenCalledOnce()
++  expect(f.answer).toHaveBeenCalledTimes(2)
+   const other = await f.ctx.agents.create({ sessionId: brandString<SessionId>('after-revoke-new-session') })
+   await f.access.select(other.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector), handle, identity, signal)
+-  expect(f.answer).toHaveBeenCalledTimes(2)
++  expect(f.answer).toHaveBeenCalledTimes(3)
+ })
+ 
+ it('retains conversation consent when the provider is recreated over the same store', async () => {
+diff --git a/packages/computer-use/cua/tests/native-client.spec.ts b/packages/computer-use/cua/tests/native-client.spec.ts
+index 557934c4..da520117 100644
+--- a/packages/computer-use/cua/tests/native-client.spec.ts
++++ b/packages/computer-use/cua/tests/native-client.spec.ts
+@@ -3,8 +3,10 @@ import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted
+ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+ import { PassThrough, Writable } from 'node:stream'
+ import { HarnessError } from '@deepseek-ai/dsh-error'
+-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
++import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+ import { Context } from '@deepseek-ai/cordis'
++import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
++import type { SessionId } from '@deepseek-ai/dsh-session'
+ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+ import { NativeToolRegistry } from '@deepseek-ai/dsh-tool-registry-native'
+ import Tools, { defineTool } from '@deepseek-ai/dsh-tools'
+@@ -12,6 +14,11 @@ import type { NativeChannel, NativePrepare, NativePrepareObserver } from '../src
+ import { describe, expect, it, onTestFinished, vi } from 'vitest'
+ import { z } from 'zod'
+ import { NativeClient, NativeError } from '../src/native-client.ts'
++import { ApplicationAccess, ApplicationAuthorizationResult } from '../src/application-access.ts'
++import type { CuaAppHandle } from '../src/types.ts'
++import { permissionFixture } from './permission-fixture.ts'
++import { CuaHeldInputs } from '../src/held-inputs.ts'
++import { createNativeFixture } from '../../../../snapshots/session/cua-run-code/native-channel.mjs'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+ 
+ const shared = vi.hoisted(() => ({ create: vi.fn() }))
+@@ -79,7 +86,287 @@ function fixture(options: {
+     close, closed: closed.promise, waiting: waiting.promise, waitForClose, done, gone, finish, reply, id }
+ }
+ 
++describe('shared connection input cleanup on revoke', () => {
++  async function setup(inTurn = false, secondKeyboardHandle?: string) {
++    const ctx = new Context()
++    onTestFinished(() => ctx.fiber.dispose())
++    await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
++    await mountAgentLoopTestHarness(ctx)
++    const { agent } = await ctx.agents.create({ sessionId: brandString<SessionId>('held-on-revoke') })
++    const native = createNativeFixture(undefined, secondKeyboardHandle)
++    const client = new NativeClient({ subprocess: { spawn: vi.fn() } }, {
++      helperPath: '/fixture', cwd: '/', axTimeoutMs: 100, timeoutMs: 2000, connectTimeoutMs: 2000, screenshotTimeoutMs: 2000,
++      maxRequestBytes: 4096, maxResponseBytes: 4096, graceMs: 100, textEventIntervalMs: 1, maxClickHoldMs: 5000,
++    }, native.createChannel)
++    onTestFinished(() => client.dispose().catch(() => undefined))
++    const signal = new AbortController().signal
++    await client.request('getApp', { selector: 'test.fixture' }, signal)
++    const first = ApplicationAuthorizationResult.parse({ id: 'a'.repeat(64), name: 'Fixture' })
++    const other = ApplicationAuthorizationResult.parse({ id: 'b'.repeat(64), name: 'Other' })
++    const access = new ApplicationAccess(ctx, { store: permissionFixture(ctx, [first, other]).store })
++    const a = 'fixture-app' as CuaAppHandle
++    const b = (secondKeyboardHandle ?? 'second') as CuaAppHandle
++    await access.select(agent, client, a, first, signal)
++    await access.select(agent, client, b, other, signal)
++    const inputs = new CuaHeldInputs(ctx)
++    const input = await inputs.ready(agent)
++    await access.run(client, a, signal, async (active) => {
++      input.track(client, inTurn)
++      await client.request('sendKeyEvent', { appHandle: a, key: 'w', direction: 'down' }, active)
++      await client.request('toggleMouse', { appHandle: a, windowId: '7', mouseButton: 'left', direction: 'down' }, active)
++    })
++    expect(await input.reminder(false)).toContain('Mouse left')
++    return { ctx, native, access, client, agent, inputs, input, signal, a, b, first, other }
++  }
++
++  it('drains overlapping revocations before closing the last connection', async () => {
++    const { native, access, client, first, other, agent, inputs } = await setup()
++    const query = native.controlNext('getHeldInputs')
++    const revokeOther = access.revoke(other.id)
++    await query.entered
++    const inactive: PromiseWithResolvers<void> = Promise.withResolvers()
++    const off = access.onHandlesChanged(() => {
++      if (!access.activeApplications().get(agent)?.has(first.id)) inactive.resolve()
++    })
++    const revokeFirst = access.revoke(first.id)
++    await inactive.promise
++    off()
++    const up = native.controlNext('toggleMouse')
++    query.reply()
++    const both = Promise.all([revokeOther, revokeFirst])
++    await Promise.race([up.entered, both])
++    expect(client.disposed).toBe(false)
++    up.reply()
++    await both
++    expect(native.events).toEqual(['w:down', 'left:down', 'left:up', 'w:up', 'native-close'])
++    await client.dispose()
++    await expect(inputs.ready(agent)).resolves.toBeDefined()
++  })
++
++  it('releases once across repeated revocations without notifying a non-session caller', async () => {
++    const { native, access, first, client, agent } = await setup()
++    const up = native.controlNext('toggleMouse')
++    const one = access.revoke(first.id)
++    await up.entered
++    const repeated = access.revoke(first.id)
++    up.reply()
++    await Promise.all([one, repeated])
++    expect(native.events).toEqual(['w:down', 'left:down', 'left:up', 'w:up'])
++    expect(client.disposed).toBe(false)
++    expect([...agent.inbox.nextStep, ...agent.inbox.nextTurn].map(message => message.source.kind))
++      .not.toContain('cua-inputs-released')
++  })
++
++  it.each([true, false])('reconciles queued input notices after revoke (other press remains: %s)', async (partial) => {
++    const { native, access, input, first, agent, b } = await setup(true)
++    const otherPress = { connection: 1, appHandle: b, kind: 'key', key: 'z', mode: 'application' }
++    if (partial) native.held.push(otherPress)
++    const text = await input.reminder(true)
++    expect(text).toContain('fixture-app')
++    agent.inject(createUserMessage({
++      content: [{ type: 'text', text: text! }],
++      source: { kind: 'cua-held-inputs', form: 'notice', summary: 'CUA inputs remain held' },
++    }))
++    await access.revoke(first.id)
++    const inbox = [...agent.inbox.nextStep, ...agent.inbox.nextTurn]
++    const held = inbox.filter(message => message.source.kind === 'cua-held-inputs')
++    const released = inbox.filter(message => message.source.kind === 'cua-inputs-released')
++    expect(released).toHaveLength(1)
++    expect(JSON.stringify(released[0]?.content)).toContain('fixture-app')
++    expect(JSON.stringify(released[0]?.content)).not.toContain('second')
++    expect(held).toHaveLength(partial ? 1 : 0)
++    if (partial) {
++      expect(held[0]?.content).toEqual([{ type: 'text', text: await input.reminder(true) }])
++      expect(JSON.stringify(held[0]?.content)).toContain('second')
++      expect(JSON.stringify(held[0]?.content)).not.toContain('fixture-app')
++    }
++  })
++
++  it('releases completed presses in reverse order before returning and keeps the other selection live', async () => {
++    const { native, access, client, first, a, b, signal } = await setup()
++    const otherPress = { connection: 1, appHandle: b, kind: 'key', key: 'z', mode: 'application' }
++    native.held.push(otherPress)
++    const up = native.controlNext('toggleMouse')
++    const revoke = access.revoke(first.id)
++    expect(await Promise.race([up.entered.then(() => 'releasing'), revoke.then(() => 'returned')])).toBe('releasing')
++    up.reply()
++    await revoke
++    expect(native.events).toEqual(['w:down', 'left:down', 'left:up', 'w:up'])
++    expect(native.held).toEqual([otherPress])
++    expect(native.calls.filter(call => call.params.direction === 'up').map(call => call.params)).toEqual([
++      { appHandle: a, windowId: '7', mouseButton: 'left', direction: 'up' },
++      { appHandle: a, key: 'w', direction: 'up' },
++    ])
++    await expect(access.run(client, a, signal, async () => 'old')).rejects.toThrow('APP_ACCESS_REVOKED')
++    await expect(access.run(client, b, signal, async () => 'live')).resolves.toBe('live')
++    expect(client.disposed).toBe(false)
++  })
++
++  it.each([
++    { state: 'released', keys: [] },
++    { state: 'held', keys: ['z'] },
++    { state: 'no revoke', keys: ['w', 'left'] },
++  ] as const)('reconciles program-end reminders after shared input ($state)', async ({ state, keys }) => {
++    const { ctx, native, access, agent, inputs, input, client, signal, first, a, b } = await setup(true, 'second')
++    agent.session.append('turn/start', { turn: 1 })
++    const hooks = [...inputs.install()]
++    onTestFinished(() => { for (const off of hooks) off() })
++    const key = (direction: 'down' | 'up') => access.run(client, b, signal, async (active) => {
++      if (direction === 'down') input.track(client, true)
++      await client.request('sendKeyEvent', { appHandle: b, key: 'z', direction }, active)
++    })
++    await key('down')
++    const notices = (kind: string) => [...agent.inbox.nextStep, ...agent.inbox.nextTurn].filter(message => message.source.kind === kind)
++    let callsBeforeReturn = 0
++    ctx.tools.register(defineTool({ name: 'cua_run_code', description: 'Finish a shared input program.', parameters: {},
++      output: { schema: { type: 'string' }, render: () => [] }, execute: async () => {
++        if (state !== 'no revoke') {
++          await access.revoke(first.id)
++          expect(native.held.map(press => press.key)).toEqual(['z'])
++          expect(notices('cua-held-inputs')).toHaveLength(1)
++        }
++        if (state !== 'held') await key('up')
++        callsBeforeReturn = native.calls.length
++        return 'done'
++      },
++    }))
++    const result = await ctx.tools.execute({
++      calls: [{ type: 'tool-call', name: 'cua_run_code', id: brandString<ToolCallId>('finish-shared'), arguments: '{}' }],
++      agent, signal,
++    })
++    expect(result.results.map(entry => entry.result.isError)).toEqual([false])
++    for (const message of result.additionalContexts) agent.inbox.splice('next-step', agent.inbox.nextStep.length, 0, [message])
++    expect(native.calls.slice(callsBeforeReturn).map(call => call.method)).toEqual(['getHeldInputs'])
++    expect(native.held.map(press => press.key)).toEqual(keys)
++    const released = notices('cua-inputs-released')
++    expect(released).toHaveLength(state === 'no revoke' ? 0 : 1)
++    if (released.length) expect(JSON.stringify(released[0]?.content)).toContain(a)
++    const held = notices('cua-held-inputs')
++    expect(held).toHaveLength(state === 'released' ? 0 : 1)
++    if (held.length) {
++      expect(held[0]?.content).toHaveLength(1)
++      const block = held[0]?.content[0]
++      if (block?.type !== 'text') throw new Error('Expected a held-input text reminder')
++      expect(block.text).toContain(state === 'held' ? b : a)
++      expect(block.text).not.toContain(state === 'held' ? a : b)
++      if (state === 'held') expect(block.text).toContain('Key "z"')
++    }
++  })
++
++  it('discards a program reminder delivered after a partial release', async () => {
++    const { ctx, native, access, agent, inputs, signal, first, b } = await setup(true)
++    const hooks = [...inputs.install()]
++    onTestFinished(() => { for (const off of hooks) off() })
++    const otherPress = { connection: 1, appHandle: b, kind: 'key', key: 'z', mode: 'application' }
++    native.held.push(otherPress)
++    ctx.tools.register(defineTool({ name: 'cua_run_code', description: 'Finish an input program.', parameters: {},
++      output: { schema: { type: 'string' }, render: () => [] }, execute: async () => 'done',
++    }))
++    const result = await ctx.tools.execute({
++      calls: [{ type: 'tool-call', name: 'cua_run_code', id: brandString<ToolCallId>('late-reminder'), arguments: '{}' }],
++      agent, signal,
++    })
++    expect(result.additionalContexts).toHaveLength(1)
++    expect(JSON.stringify(result.additionalContexts)).toContain('fixture-app')
++    await access.revoke(first.id)
++    for (const message of result.additionalContexts) agent.inbox.splice('next-step', agent.inbox.nextStep.length, 0, [message])
++    const held = [...agent.inbox.nextStep, ...agent.inbox.nextTurn].filter(message => message.source.kind === 'cua-held-inputs')
++    expect(held).toHaveLength(1)
++    expect(JSON.stringify(held)).toContain('second')
++    expect(JSON.stringify(held)).not.toContain('fixture-app')
++  })
++
++  it('does not inherit session notifications on a new non-session input binding', async () => {
++    const { native, access, agent, input, inputs, signal, client, a, b, first } = await setup(true)
++    await client.request('toggleMouse', { appHandle: a, windowId: '7', mouseButton: 'left', direction: 'up' }, signal)
++    await client.request('sendKeyEvent', { appHandle: a, key: 'w', direction: 'up' }, signal)
++    expect(await input.reminder(true)).toBeUndefined()
++    const current = await inputs.ready(agent)
++    current.track(client, false)
++    await client.request('sendKeyEvent', { appHandle: a, key: 'w', direction: 'down' }, signal)
++    const otherPress = { connection: 1, appHandle: b, kind: 'key', key: 'z', mode: 'application' }
++    native.held.push(otherPress)
++    await access.revoke(first.id)
++    expect(native.held).toEqual([otherPress])
++    expect([...agent.inbox.nextStep, ...agent.inbox.nextTurn]).toEqual([])
++  })
++
++  it('leaves held inputs alone when revoking the other application', async () => {
++    const { native, access, other } = await setup()
++    await access.revoke(other.id)
++    expect(native.held.map(press => press.key)).toEqual(['w', 'left'])
++    expect(native.events).toEqual(['w:down', 'left:down'])
++  })
++
++  it('retires an empty input owner before the last application disconnects', async () => {
++    const { native, access, first, other, client, inputs, agent } = await setup()
++    await access.revoke(first.id)
++    expect(native.held).toEqual([])
++    await access.revoke(other.id)
++    expect(client.disposed).toBe(true)
++    await client.dispose()
++    await expect(inputs.ready(agent)).resolves.toBeDefined()
++  })
++
++  it('checks native state after acknowledgement and does not accept an outstanding press', async () => {
++    const { native, access, first, agent, inputs } = await setup()
++    const press = native.held[0]!
++    const up = native.controlNext('sendKeyEvent', { afterDispatch: true })
++    const revoke = access.revoke(first.id)
++    expect(await Promise.race([up.entered.then(() => 'releasing'), revoke.then(() => 'returned')])).toBe('releasing')
++    native.held.push(press)
++    up.reply()
++    await expect(revoke).rejects.toMatchObject({ code: 'INPUT_CLEANUP_UNCONFIRMED' })
++    await expect(inputs.ready(agent)).rejects.toMatchObject({ code: 'INPUT_CLEANUP_UNCONFIRMED' })
++  })
++
++  it('reports an unconfirmed release and blocks further input after cleanup failure', async () => {
++    const { native, access, first, inputs, agent } = await setup()
++    const up = native.controlNext('toggleMouse')
++    const revoke = access.revoke(first.id)
++    expect(await Promise.race([up.entered.then(() => 'releasing'), revoke.then(() => 'returned')])).toBe('releasing')
++    up.reply({ code: 'INPUT_CLEANUP_FAILED', message: 'Fixture release refused' })
++    await expect(revoke).rejects.toMatchObject({ code: 'INPUT_CLEANUP_UNCONFIRMED' })
++    await expect(inputs.ready(agent)).rejects.toMatchObject({ code: 'INPUT_CLEANUP_UNCONFIRMED' })
++  })
++})
++
+ describe('native helper transport', () => {
++  it('cancels only the revoked application and accepts the next request on the same transport', async () => {
++    const ctx = new Context()
++    onTestFinished(() => ctx.fiber.dispose())
++    await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
++    await mountAgentLoopTestHarness(ctx)
++    const { agent } = await ctx.agents.create({ sessionId: brandString<SessionId>('cua-shared-transport') })
++    const f = fixture({ graceMs: 1000 })
++    const first = ApplicationAuthorizationResult.parse({ id: 'a'.repeat(64), name: 'First' })
++    const other = ApplicationAuthorizationResult.parse({ id: 'b'.repeat(64), name: 'Other' })
++    const access = new ApplicationAccess(ctx, { store: permissionFixture(ctx, [first, other]).store })
++    const signal = new AbortController().signal
++    const a = 'first' as CuaAppHandle
++    const b = 'second' as CuaAppHandle
++    await access.select(agent, f.client, a, first, signal)
++    await access.select(agent, f.client, b, other, signal)
++    const read = (handle: CuaAppHandle) => access.run(f.client, handle, signal,
++      active => f.client.request('getState', { appHandle: handle }, active))
++    const rejected = expect(read(a)).rejects.toThrow('APP_ACCESS_DENIED')
++    await vi.waitFor(() => { expect(f.requests).toHaveLength(1) })
++    let settled = false
++    const revoked = access.revoke(first.id).then(() => { settled = true })
++    await vi.waitFor(() => { expect(f.cancellations).toEqual([{ type: 'cancel', id: f.id() }]) })
++    expect(settled).toBe(false)
++    expect(f.close).not.toHaveBeenCalled()
++    f.reply({ id: f.id(), result: {} })
++    await Promise.all([rejected, revoked])
++    await expect(read(a)).rejects.toThrow('APP_ACCESS_REVOKED')
++    const pending = read(b)
++    await vi.waitFor(() => { expect(f.requests).toHaveLength(2) })
++    expect(f.requests[1]?.params.appHandle).toBe(b)
++    f.reply({ id: f.id(), result: { snapshotId: 'fresh' } })
++    await expect(pending).resolves.toEqual({ snapshotId: 'fresh' })
++    expect(f.close).not.toHaveBeenCalled()
++  })
++
+   it('waits for turn-end mouse release before sending the next request', async () => {
+     const f = fixture()
+     const cleanup = f.client.requestCleanup('releaseSystemButton', {})
+diff --git a/packages/computer-use/cua/tests/system-input.spec.ts b/packages/computer-use/cua/tests/system-input.spec.ts
+index 1ceb0d70..31457eb0 100644
+--- a/packages/computer-use/cua/tests/system-input.spec.ts
++++ b/packages/computer-use/cua/tests/system-input.spec.ts
+@@ -5,9 +5,16 @@ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deep
+ import type { SessionId } from '@deepseek-ai/dsh-session'
+ import UserQuestions, { type AskUserQuestionAnswer } from '@deepseek-ai/dsh-user-questions'
+ import { describe, expect, it, onTestFinished, vi } from 'vitest'
+-import { CuaConfig } from '../src/index.ts'
++import { Config, CuaConfig } from '../src/index.ts'
+ import { SystemInputControl } from '../src/system-input.ts'
+ 
++describe('ui-cua Config.enabled', () => {
++  it('defaults enabled to false so Computer Use requires explicit opt-in', () => {
++    expect(Config({}).enabled.get()).toBe(false)
++    expect(Config({ enabled: true }).enabled.get()).toBe(true)
++  })
++})
++
+ describe('CuaConfig.approvalTimeoutMs', () => {
+   it('defaults to 30 seconds and accepts a positive duration or false', () => {
+     expect(CuaConfig({}).approvalTimeoutMs).toBe(30_000)
+diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+index 1496531..7754834 100644
+--- a/packages/extensions/cordis-host-runner/src/api-catalog.ts
++++ b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+@@ -1136,9 +1136,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+       },
+       {
+         signature: '@Remote revoke(id: CuaApplicationId): Promise<void>',
+-        description: 'Remove saved always-allow consent so future sessions ask again without interrupting active sessions.',
++        description: 'Revoke saved and session grants, invalidate active handles and cancel current operations for the application.',
+         parameters: [{ name: 'id', description: 'Application identity displayed on the permission page.' }],
+-        returns: 'Completion after the saved decision is removed.',
++        returns: 'Completion after the grant removal is saved and cancelled operations settle.',
+       },
+       {
+         signature: '@Remote async sessionAppIcon(sessionId: SessionId, id: CuaApplicationId): Promise<string | null>',
+@@ -6864,7 +6864,7 @@ export const EVENT_API: readonly EventApiEntry[] = [
+     mode: 'parallel',
+     signature: '\'cua/operation-prepare\'(event: CuaOperationPrepareEvent): Promise<void> | void',
+     summary: 'The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards.',
+-    description: 'The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards. Emitted once for each native request that was submitted while this event had a listener, and never for a request that the helper refused. Only an operation with pointer input waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of `typeText` and `paste` receives the submitted text, which can contain secrets. A listener\'s rejection is logged and does not prevent the operation.',
++    description: 'The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards. Emitted once for each native request that was submitted while this event had a listener, and never for a request that the helper refused. Only an operation with pointer input waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of `typeText` and `paste` receives only the redacted text length, never the raw text. A listener\'s rejection is logged and does not prevent the operation.',
+     parameters: [{ name: 'event', description: 'Session, operation, the window it names, and its pointer, key or text input.' }],
+   },
+   {
+@@ -8597,7 +8597,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+   },
+   {
+     name: 'CuaOperationInput',
+-    declaration: 'export type CuaOperationInput = {\n    readonly type: \'pointer\';\n} & NonNullable<NativePrepare[\'pointer\']> | {\n    readonly type: \'key\';\n    readonly key: string;\n    readonly modifiers: readonly string[];\n    readonly direction?: \'down\' | \'up\';\n} | {\n    readonly type: \'text\';\n    readonly text: string;\n};',
++    declaration: 'export type CuaOperationInput = {\n    readonly type: \'pointer\';\n} & NonNullable<NativePrepare[\'pointer\']> | {\n    readonly type: \'key\';\n    readonly key: string;\n    readonly modifiers: readonly string[];\n    readonly direction?: \'down\' | \'up\';\n} | {\n    readonly type: \'text\';\n    readonly length: number;\n};',
+   },
+   {
+     name: 'CuaOperationPrepareEvent',
+diff --git a/snapshots/session/cua-run-code/native-channel.d.mts b/snapshots/session/cua-run-code/native-channel.d.mts
+index a4c3a351..1e9c20e0 100644
+--- a/snapshots/session/cua-run-code/native-channel.d.mts
++++ b/snapshots/session/cua-run-code/native-channel.d.mts
+@@ -6,9 +6,10 @@ export const png: string
+ 
+ /**
+  * @param selectorPid Process ID accepted by getApp, when the fixture supports PID selection.
++ * @param secondKeyboardHandle Additional keyboard target for shared-connection tests.
+  * @returns An isolated desktop substitute and its observable native requests.
+  */
+-export function createNativeFixture(selectorPid?: number): {
++export function createNativeFixture(selectorPid?: number, secondKeyboardHandle?: string): {
+   createChannel: NativeChannelFactory
+   calls: Array<{ id: string; method: string; params: Record<string, JsonValue> }>
+   events: string[]
+diff --git a/snapshots/session/cua-run-code/native-channel.mjs b/snapshots/session/cua-run-code/native-channel.mjs
+index e43e308b..107374f8 100644
+--- a/snapshots/session/cua-run-code/native-channel.mjs
++++ b/snapshots/session/cua-run-code/native-channel.mjs
+@@ -6,9 +6,10 @@ export const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPo
+ 
+ /**
+  * @param selectorPid Process ID accepted by getApp, when the fixture supports PID selection.
++ * @param secondKeyboardHandle Additional keyboard target for shared-connection tests.
+  * @returns An isolated desktop substitute and its observable native requests.
+  */
+-export function createNativeFixture(selectorPid) {
++export function createNativeFixture(selectorPid, secondKeyboardHandle) {
+   const calls = []
+   const events = []
+   const state = { count: 0, openedChannels: 0, closedChannels: 0 }
+@@ -56,10 +57,13 @@ export function createNativeFixture(selectorPid) {
+         return { appHandle: 'fixture-app', name: 'Fixture', bundleId: 'test.fixture', running: true,
+           authorization: { id: 'a'.repeat(64), name: 'Fixture', executablePath: '/fixture/app' } }
+       }
+-      if (!acquired || params.appHandle !== 'fixture-app') throw new Error('Acquire the application before using its handle')
++      const secondKeyboard = method === 'sendKeyEvent' && secondKeyboardHandle !== undefined && params.appHandle === secondKeyboardHandle
++      if (!acquired || (params.appHandle !== 'fixture-app' && !secondKeyboard)) {
++        throw new Error('Acquire the application before using its handle')
++      }
+       if (method === 'sendKeyEvent' || method === 'toggleMouse') {
+         const key = params.key ?? params.mouseButton
+-        const index = held.findIndex(press => press.connection === connection && press.key === key)
++        const index = held.findIndex(press => press.connection === connection && press.appHandle === params.appHandle && press.key === key)
+         if (params.direction === 'down' && index < 0) held.push({ connection, key, appHandle: params.appHandle,
+             kind: method === 'sendKeyEvent' ? 'key' : 'mouse', windowId: params.windowId, mode: params.useSystemInput ? 'system' : 'window' })
+         if (params.direction === 'up') {

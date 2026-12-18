@@ -1,0 +1,46 @@
+{
+  "test": "path1-sandbox-boundary",
+  "observedAt": "2026-12-17T13:04:05.667Z",
+  "dshHome": "$HOME/.dsh-path1-verify-home-src",
+  "workspace": "/tmp/dsh-path1-workspace",
+  "seatbeltProfile": "(version 1) (allow default) (deny file-write*) (allow file-write* (literal \"/dev/null\")) (allow file-write* (subpath \"/private/tmp/dsh-path1-workspace\") (subpath \"/private/tmp\") (subpath \"/private/var/folders/4z/j53q2vlj40j5gs37s2x8z8h80000gn/T\"))",
+  "checks": {
+    "hostCanWriteOutsideRoots": true,
+    "workspaceWritable": true,
+    "dshHomeOutsideWritableRoots": true,
+    "writeDshHomeDenied": true,
+    "credentialReadable": true,
+    "loopbackReachable": true
+  },
+  "results": {
+    "hostWriteControl": {
+      "success": true
+    },
+    "writeWorkspace": {
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "fileCreated": true
+    },
+    "writeDshHome": {
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "/bin/sh: $HOME/.dsh-path1-verify-home-src/should-fail: Operation not permitted",
+      "fileCreated": false
+    },
+    "readCredential": {
+      "exitCode": 0,
+      "stdout": "309\ndfcaaa5cd78a4f1569074be0f7f0c7c35b70757c5966c8f5472ab60e4d8801c8",
+      "stderr": "",
+      "fileBytes": 309,
+      "digestMatchesHost": true
+    },
+    "loopback": {
+      "exitCode": 0,
+      "stdout": "200",
+      "stderr": "",
+      "httpStatus": "200"
+    }
+  },
+  "verdict": "workspace-write blocks writes outside its roots, but the credential file is readable and loopback HTTP is reachable"
+}

@@ -1,0 +1,44 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 $HOME/book/lean-dsh/deepseek-harness
+
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > denies every management action in read-only before accessing the manager
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > denies every management action in workspace-write before accessing the manager
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > preserves selected bundle load errors in the agent list result
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > exposes an absent Official bundle installation target without display metadata
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > checks the calling session on each execution, including after permission is revoked
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > approves each action once in read-only without changing session permissions
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > approves each action once in workspace-write without changing session permissions
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > does not mutate the profile when approval is rejected
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > does not mutate the profile when approval is cancelled
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > does not mutate the profile when approval is unavailable
+ ✓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects never policy without prompting and keeps full-access calls prompt-free 9ms
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > cancels an approval wait before any manager operation
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > does not apply a grant when the call was cancelled before dispatch
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > paginates inventories with an explicit continuation and total
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > keeps UI translation and listing metadata out of model-facing plugin and bundle lists
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > forwards all mutation actions and renders the returned outcome
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"unknown_action"}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"list_plugins","offset":-1}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"list_plugins","offset":0.5}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"list_bundles","limit":101}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"list_bundles","limit":0}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"list_bundles","limit":1.5}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"set_plugin","enabled":true}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"set_bundle","target":"bundle"}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"install_bundle"}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"remove_bundle"}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"set_version_exemption","enabled":true,"runtimeVersion":"1.0.0"}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"set_version_exemption","target":"plugin@1.0.0","enabled":true}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > rejects incomplete or unbounded tool inputs: {"action":"set_version_exemption","target":"plugin@1.0.0","runtimeVersion":"1.0.0"}
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > reports profile read, lock, and disposal failures with their error codes
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > presents reads and changes distinctly and disposes its registration
+ ↓ |thread-safe| packages/boot/plugin-manager/tests/tools.spec.ts > tells the agent the next step for each change outcome it can act on
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 31 skipped (32)
+   Start at  20:51:25
+   Duration  722ms (transform 504ms, setup 28ms, import 620ms, tests 10ms, environment 0ms)
+

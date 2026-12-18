@@ -1,0 +1,511 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Max <186616@gmail.com>
+Date: Thu, 17 Dec 2026 21:41:25 +0800
+Subject: [PATCH v6 4/5] fix(auto-review): fail closed to confined preset on live
+ unload instead of danger-full-access
+
+---
+diff --git a/docs/persistence-catalog.md b/docs/persistence-catalog.md
+index f701a289..497d9383 100644
+--- a/docs/persistence-catalog.md
++++ b/docs/persistence-catalog.md
+@@ -729,7 +729,8 @@ Source: [`packages/core/agent/src/types.ts`](../packages/core/agent/src/types.ts
+  * Records the selected preset as durable, log-only user intent. The knob
+  * events follow in the same turn and control execution; this event stays
+  * out of the model transcript and lets the permission projection unit
+- * preserve a selection when bundles match.
++ * preserve a selection when bundles match. A direct Auto fallback records
++ * `custom` to retire the stored Auto identity after pinning both knobs.
+  */
+ 'permission/preset': { preset: string }
+ ```
+diff --git a/docs/persistence-catalog.zh.md b/docs/persistence-catalog.zh.md
+index 4cfc9e35..66c9b62f 100644
+--- a/docs/persistence-catalog.zh.md
++++ b/docs/persistence-catalog.zh.md
+@@ -731,7 +731,8 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
+  * Records the selected preset as durable, log-only user intent. The knob
+  * events follow in the same turn and control execution; this event stays
+  * out of the model transcript and lets the permission projection unit
+- * preserve a selection when bundles match.
++ * preserve a selection when bundles match. A direct Auto fallback records
++ * `custom` to retire the stored Auto identity after pinning both knobs.
+  */
+ 'permission/preset': { preset: string }
+ ```
+diff --git a/docs/subsystems/permission-presets.md b/docs/subsystems/permission-presets.md
+index 446bad35..d833e918 100644
+--- a/docs/subsystems/permission-presets.md
++++ b/docs/subsystems/permission-presets.md
+@@ -159,6 +159,15 @@ optionOf(name: string): PresetOption
+  * @param name - the preset to switch to; unknown names throw.
+  */
+ set(session: Session, name: string): void
++
++/**
++ * Fail-closed fallback for a live Session leaving {@link AUTO_PRESET} when
++ * the Auto review integration unloads. Prefers `workspace-write`, then
++ * `read-only`, then any other confined preset with `ask`. All candidates
++ * must satisfy both conditions. Otherwise write `read-only` + `ask` directly.
++ * @param session - the live session leaving Auto mode.
++ */
++downgradeFromAuto(session: Session): void
+ ```
+ 
+ Types: [Session](session.md)
+diff --git a/docs/subsystems/permission-presets.zh.md b/docs/subsystems/permission-presets.zh.md
+index 6ed716a0..84b68058 100644
+--- a/docs/subsystems/permission-presets.zh.md
++++ b/docs/subsystems/permission-presets.zh.md
+@@ -159,6 +159,15 @@ optionOf(name: string): PresetOption
+  * @param name - the preset to switch to; unknown names throw.
+  */
+ set(session: Session, name: string): void
++
++/**
++ * Fail-closed fallback for a live Session leaving {@link AUTO_PRESET} when
++ * the Auto review integration unloads. Prefers `workspace-write`, then
++ * `read-only`, then any other confined preset with `ask`. All candidates
++ * must satisfy both conditions. Otherwise write `read-only` + `ask` directly.
++ * @param session - the live session leaving Auto mode.
++ */
++downgradeFromAuto(session: Session): void
+ ```
+ 
+ Types: [Session](session.zh.md)
+diff --git a/packages/experimental/auto-review/README.i18n.yaml b/packages/experimental/auto-review/README.i18n.yaml
+index ec151206..807af26b 100644
+--- a/packages/experimental/auto-review/README.i18n.yaml
++++ b/packages/experimental/auto-review/README.i18n.yaml
+@@ -27,8 +27,8 @@
+   en: 68fbe81265de3d55
+   zh: ad41f2353ba94a07
+ /deepseek-ai-dsh-experimental-auto-review/understand-the-implementation:
+-  en: 6007042fc6524172
+-  zh: 0311befb5f29438b
++  en: 154b66b6c3e46f11
++  zh: a40089177dc3cef7
+ /deepseek-ai-dsh-experimental-auto-review/further-exploration:
+   en: b61b1a70e200e31e
+   zh: 357d19bfa99c0622
+diff --git a/packages/experimental/auto-review/README.md b/packages/experimental/auto-review/README.md
+index 42f51b54..cb2415c5 100644
+--- a/packages/experimental/auto-review/README.md
++++ b/packages/experimental/auto-review/README.md
+@@ -79,7 +79,7 @@ A final denial uses the ordinary tool card. The collapsed row identifies Auto re
+ 
+ The reviewer sends the fixed policy as its system prompt, then one user message for the cwd-only environment, one per retained Session item in surface order, and the pending call last. Project instructions appear where they entered the surface, with the constraint role. A `tool-schema` item precedes the first call that used each reviewed schema; the integration remembers each reviewed call's schema for the live Session so that later reviews repeat it at the same position. Native schema comes from the latest request header. A PTC binding freezes its schema and carries it through the scheduler into transient execution metadata; start and settle events never serialize description or parameters. Main-agent `system/message` nodes, assistant text and reasoning, and tool results are excluded. The outer review input is a frozen `RequestUserInput` without durable identity or source; retained history keeps its original source attribution in the review text.
+ 
+-Unloading closes selection and review admission. If the application root remains active, unload then migrates live Auto Sessions to Full access through the existing preset writer; this includes plugin removal and reload. The migration writes the `never` approval policy without queuing a policy-change notice; the model sees the new policy in the next runtime-context snapshot. The sandbox value and persistent terminals survive the migration. Application shutdown preserves the selected preset and approval policy. Both paths abort and drain reviews before withdrawing the listener and contribution. A persisted Auto Session cannot publish without the complete integration, even when the reopening request selects another preset. Load the integration again before reopening. Reinstalling the layer restores the option but does not switch live Sessions back to Auto.
++Removing or reloading Auto while the application root remains active closes admission and moves live Auto Sessions to a confined preset with `ask`. The service prefers `workspace-write`, then `read-only`, then other configured names in order, checking both settings for every candidate. If none qualify, it pins `read-only` and `ask`, then records `custom` so the Session can reopen without Auto. Shutdown preserves the selected policy. Both paths cancel and drain reviews. Reopening a Session that still records Auto requires the integration. Reinstalling it leaves migrated Sessions in their confined mode.
+ 
+ </details>
+ 
+diff --git a/packages/experimental/auto-review/README.zh.md b/packages/experimental/auto-review/README.zh.md
+index b9a965b6..d830d1ee 100644
+--- a/packages/experimental/auto-review/README.zh.md
++++ b/packages/experimental/auto-review/README.zh.md
+@@ -79,7 +79,7 @@ Auto 在每个受支持调用的 body 执行前审查一次，包括每个已开
+ 
+ Reviewer 以固定策略作为 system prompt，随后依次发送：一条仅含 cwd 的环境 user 消息、按 surface 顺序每个保留 Session 条目一条消息，最后是待审调用。项目指令出现在其进入 surface 的位置，并带约束角色。首次使用某个已审 schema 的调用之前有一条 `tool-schema` 条目；integration 为存活 Session 记住每次已审调用的 schema，使后续评审在同一位置重复它。原生 schema 来自最新 request header。PTC binding 冻结其 schema，经由调度器传入临时执行元数据；开始与结算事件都不序列化描述或参数 schema。主 agent 的 `system/message` 节点、assistant 正文与 reasoning、tool results 全部排除。外层评审输入是冻结的 `RequestUserInput`，不含持久身份或来源；保留历史在评审文本中仍携带原始来源。
+ 
+-卸载时先关闭选择与 review admission。如果应用根 context 仍活跃，卸载随后经由既有 preset writer 将存活 Auto Session 迁移到 Full access；这包括移除和重载插件。迁移写入 `never` 审批策略，不排入策略变更通知；模型在下一次 runtime-context 快照中看到新策略。沙箱值与持久终端在迁移中保持不变。应用关闭保留选中的预设与审批策略。两种路径都会先中止并等待在途 review 结清，再撤回 listener 与 contribution。持久 Auto Session 缺少完整 integration 时不能发布，即使重新打开的请求选择了其他预设也一样。重新打开前须再次加载 integration。重装只恢复选项，不把存活 Session 切回 Auto。
++应用根上下文仍在运行时，卸载或重载 Auto 会关闭准入，将活跃的 Auto 会话迁移到审批策略为 `ask` 的受限预设。服务依次检查 `workspace-write`、`read-only` 和其余配置项，每次都核对沙箱模式和审批策略。没有符合条件的预设时，直接写入 `read-only` 和 `ask`，再记录 `custom`，以便移除插件后仍可重新打开该会话。应用关闭时保留原策略。两种路径都会取消并等待在途审查结束。重新打开仍记录 Auto 的会话需要加载该插件，重装插件后已迁移会话保持受限模式。
+ 
+ </details>
+ 
+diff --git a/packages/experimental/auto-review/src/index.ts b/packages/experimental/auto-review/src/index.ts
+index 4386e429..5ad2253a 100644
+--- a/packages/experimental/auto-review/src/index.ts
++++ b/packages/experimental/auto-review/src/index.ts
+@@ -792,10 +792,11 @@ export function apply(ctx: Context): void {
+       accepting = false
+       try {
+         // Root unload begins before child cleanup; only live plugin removal changes Session policy.
++        // Fail closed: never widen an Auto session to unguarded danger-full-access / never.
+         if (ctx[Context.root].fiber.state === FiberState.ACTIVE) {
+           for (const session of ctx.sessions.list()) {
+             if (permissionPresets.current(session) !== AUTO_PRESET) continue
+-            permissionPresets.set(session, 'danger-full-access')
++            permissionPresets.downgradeFromAuto(session)
+           }
+         }
+       } finally {
+diff --git a/packages/experimental/auto-review/tests/auto-review.spec.ts b/packages/experimental/auto-review/tests/auto-review.spec.ts
+index 1100aa03..4047d877 100644
+--- a/packages/experimental/auto-review/tests/auto-review.spec.ts
++++ b/packages/experimental/auto-review/tests/auto-review.spec.ts
+@@ -1497,17 +1497,20 @@ describe('out-of-process delegation boundary', () => {
+ })
+ 
+ describe('cancellation and integration teardown', () => {
+-  it('migrates live Auto Sessions when the integration restarts under an active root', async () => {
++  it('migrates live Auto Sessions to a confined fail-closed preset when the integration restarts under an active root', async () => {
+     const { ctx, auto } = await harness([])
+     const { session } = await autoSession(ctx, 'restart-auto')
+ 
+     await auto.restart()
+ 
+     expect(ctx[Context.root].fiber.state).toBe(FiberState.ACTIVE)
+-    expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
++    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+     expect(ctx.permissionPresets.names).toContain(AUTO_PRESET)
++    expect(session.snapshotEvents().filter(event => event.type === 'sandbox/mode').at(-1)?.data)
++      .toEqual({ mode: 'workspace-write' })
++    expect(ctx.approval.overrideOf(session) ?? ctx.approval.config.policy ?? 'ask').toBe('ask')
+     expect(session.snapshotEvents().filter(event => event.type === 'approval/policy').at(-1)?.data)
+-      .toEqual({ policy: 'never' })
++      .not.toEqual({ policy: 'never' })
+   })
+ 
+   it.each(['allow', 'deny', 'failure'] as const)(
+@@ -1637,7 +1640,7 @@ describe('cancellation and integration teardown', () => {
+   })
+ 
+   it.each(['allow', 'deny', 'failure'] as const)(
+-    'migrates live sessions to Full access and cancels a late lifecycle %s before removal',
++    'confines live sessions and cancels a late lifecycle %s before removal',
+     async (outcome) => {
+       const entered = Promise.withResolvers<undefined>()
+       const release = Promise.withResolvers<undefined>()
+@@ -1660,23 +1663,26 @@ describe('cancellation and integration teardown', () => {
+       await entered.promise
+ 
+       const disposal = auto.dispose()
+-      await until(() => adapter.requests[0]?.signal?.aborted === true)
+-      expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
+-      expect(ctx.permissionPresets.names).toContain(AUTO_PRESET)
+-
+-      const afterClose = await executeToolFixture(ctx, {
+-        signal: new AbortController().signal,
+-        callId: brandString<ToolCallId>(`after-close-${outcome}`),
+-        name: 'probe',
+-        arguments: {},
+-        agent,
+-      })
+-      expect(afterClose).toMatchObject({ isError: false })
+-      expect(adapter.requests).toHaveLength(1)
+-
+-      release.resolve(undefined)
++      try {
++        await until(() => adapter.requests[0]?.signal?.aborted === true)
++        expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
++        expect(ctx.approval.overrideOf(session) ?? ctx.approval.config.policy ?? 'ask').toBe('ask')
++        expect(ctx.permissionPresets.names).toContain(AUTO_PRESET)
++
++        const afterClose = await executeToolFixture(ctx, {
++          signal: new AbortController().signal,
++          callId: brandString<ToolCallId>(`after-close-${outcome}`),
++          name: 'probe',
++          arguments: {},
++          agent,
++        })
++        expect(afterClose).toMatchObject({ isError: false })
++        expect(adapter.requests).toHaveLength(1)
++      } finally {
++        release.resolve(undefined)
++        await disposal
++      }
+       const result = await pending
+-      await disposal
+ 
+       expect(probe.runs()).toBe(1)
+       expect(result).toMatchObject({
+@@ -1702,7 +1708,7 @@ describe('cancellation and integration teardown', () => {
+     let competingCall: ReturnType<typeof executeToolFixture> | undefined
+     ctx.on('session/event', (session, event) => {
+       if (session !== first.session || event.type !== 'permission/preset'
+-        || event.data.preset !== 'danger-full-access') return
++        || event.data.preset !== 'workspace-write') return
+       observedPreset = ctx.permissionPresets.current(second.session)
+       try {
+         ctx.permissionPresets.set(second.session, AUTO_PRESET)
+@@ -1728,8 +1734,8 @@ describe('cancellation and integration teardown', () => {
+     })
+     expect(adapter.requests).toHaveLength(0)
+     expect(probe.runs()).toBe(0)
+-    expect(ctx.permissionPresets.current(first.session)).toBe('danger-full-access')
+-    expect(ctx.permissionPresets.current(second.session)).toBe('danger-full-access')
++    expect(ctx.permissionPresets.current(first.session)).toBe('workspace-write')
++    expect(ctx.permissionPresets.current(second.session)).toBe('workspace-write')
+     expect(ctx.permissionPresets.names).not.toContain(AUTO_PRESET)
+   })
+ 
+@@ -1757,15 +1763,19 @@ describe('cancellation and integration teardown', () => {
+     await downstreamEntered.promise
+ 
+     const disposal = auto.dispose()
+-    await until(() => ctx.permissionPresets.current(session) === 'danger-full-access')
+-    expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
+-    releaseDownstream.resolve(undefined)
++    try {
++      await until(() => ctx.permissionPresets.current(session) !== AUTO_PRESET)
++      expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
++      expect(ctx.approval.overrideOf(session) ?? ctx.approval.config.policy ?? 'ask').toBe('ask')
++    } finally {
++      releaseDownstream.resolve(undefined)
++      await disposal
++    }
+ 
+     await expect(pending).resolves.toMatchObject({
+       isError: true,
+       error: { info: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH } },
+     })
+-    await disposal
+     expect(probe.runs()).toBe(0)
+   })
+ 
+@@ -1801,15 +1811,51 @@ describe('cancellation and integration teardown', () => {
+     const { session } = await autoSession(ctx, 'reinstall-after-dispose')
+ 
+     await auto.dispose()
+-    expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
++    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+     expect(ctx.permissionPresets.names).not.toContain(AUTO_PRESET)
+ 
+     const reinstalled = await ctx.plugin(AutoReview)
+     expect(ctx.permissionPresets.names).toContain(AUTO_PRESET)
+-    expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
++    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+     await reinstalled.dispose()
+   })
+ 
++  it('falls back to read-only + ask directly when a custom preset table has no confined preset', async () => {
++    const customCtx = new Context()
++    provideWorkingDirectoryFixture(customCtx)
++    contexts.push(customCtx)
++    await customCtx.plugin(LlmRuntime)
++    await customCtx.plugin(SessionStore)
++    await customCtx.plugin(PersistedSessionDataService)
++    await customCtx.plugin(SessionProjectionRegistry)
++    await customCtx.plugin(AgentRegistry)
++    await customCtx.plugin(SystemPrompt, {})
++    await customCtx.plugin(ToolRuntime)
++    await customCtx.plugin(NativeToolRegistry)
++    customCtx.provide('shell', {
++      sandboxMode: 'workspace-write',
++      resolve() { throw new Error('unused') },
++      run() { throw new Error('unused') },
++      start() { throw new Error('unused') },
++    })
++    customCtx.provide('approval', { config: { policy: 'ask' } })
++    await customCtx.plugin(PermissionPresetService, {
++      defaultPreset: 'full-only',
++      presets: {
++        'full-only': { sandbox: 'danger-full-access', approval: 'never', name: 'Full only' },
++      },
++    })
++    const auto = await customCtx.plugin(AutoReview)
++    const { session } = await autoSession(customCtx, 'custom-table-fail-closed')
++
++    await auto.dispose()
++
++    expect(session.snapshotEvents().filter(event => event.type === 'sandbox/mode').at(-1)?.data)
++      .toEqual({ mode: 'read-only' })
++    expect(session.snapshotEvents().filter(event => event.type === 'approval/policy').at(-1)?.data)
++      .toEqual({ policy: 'ask' })
++  })
++
+   it('publishes Auto without validating the preset table at load', async () => {
+     const invalid = new Context()
+     provideWorkingDirectoryFixture(invalid)
+@@ -2128,3 +2174,38 @@ describe('logged-fact failures', () => {
+     expect(adapter.requests).toHaveLength(0)
+   })
+ })
++
++it('acceptance: unloading Auto preserves ask when a confined custom preset uses never', async () => {
++  const { ctx, auto } = await harness([], {
++    defaultPreset: 'workspace-write',
++    presets: {
++      'workspace-write': { sandbox: 'workspace-write', approval: 'never' },
++      'read-only': { sandbox: 'read-only', approval: 'ask' },
++    },
++  })
++  const { session } = await autoSession(ctx, 'acceptance-dispose')
++  const policy = () => ctx.approval.overrideOf(session) ?? ctx.approval.config.policy
++  expect(policy()).toBe('ask')
++  await auto.dispose()
++  expect(policy()).toBe('ask')
++  expect(ctx.permissionPresets.current(session)).toBe('read-only')
++})
++
++it.each([true, false])('skips unsafe aliases when leaving Auto (safe alternative available: %s)', async (available) => {
++  const { ctx, auto } = await harness([], {
++    defaultPreset: 'restricted',
++    presets: {
++      'workspace-write': { sandbox: 'danger-full-access', approval: 'ask' },
++      restricted: { sandbox: 'workspace-write', approval: 'never' },
++      ...(available ? { reviewed: { sandbox: 'read-only' as const, approval: 'ask' as const } } : {}),
++    },
++  })
++  const { session } = await autoSession(ctx, 'custom-dispose')
++  setApprovalPolicy(session, 'never')
++  await auto.dispose()
++  expect(ctx.approval.overrideOf(session)).toBe('ask')
++  expect(ctx.permissionPresets.current(session)).toBe(available ? 'reviewed' : 'custom')
++  expect(session.snapshotEvents().filter(event => event.type === 'sandbox/mode').at(-1)?.data).toEqual({ mode: 'read-only' })
++  expect(session.snapshotEvents().filter(event => event.type === 'permission/preset').at(-1)?.data)
++    .toEqual({ preset: available ? 'reviewed' : 'custom' })
++})
+diff --git a/packages/interaction/permission-presets/src/index.ts b/packages/interaction/permission-presets/src/index.ts
+index 510a3841..48eaf64c 100644
+--- a/packages/interaction/permission-presets/src/index.ts
++++ b/packages/interaction/permission-presets/src/index.ts
+@@ -56,7 +56,8 @@ declare module '@deepseek-ai/dsh-session/types' {
+      * Records the selected preset as durable, log-only user intent. The knob
+      * events follow in the same turn and control execution; this event stays
+      * out of the model transcript and lets the permission projection unit
+-     * preserve a selection when bundles match.
++     * preserve a selection when bundles match. A direct Auto fallback records
++     * `custom` to retire the stored Auto identity after pinning both knobs.
+      */
+     'permission/preset': { preset: string }
+   }
+@@ -492,6 +493,26 @@ export class PermissionPresetService extends TypertRemoteService {
+     this.apply(session, name, (policy) => { setApprovalPolicy(session, policy) })
+   }
+ 
++  /**
++   * Fail-closed fallback for a live Session leaving {@link AUTO_PRESET} when
++   * the Auto review integration unloads. Prefers `workspace-write`, then
++   * `read-only`, then any other confined preset with `ask`. All candidates
++   * must satisfy both conditions. Otherwise write `read-only` + `ask` directly.
++   * @param session - the live session leaving Auto mode.
++   */
++  downgradeFromAuto(session: Session): void {
++    for (const candidate of new Set(['workspace-write', 'read-only', ...Object.keys(this.presets)])) {
++      const spec = this.presets[candidate]
++      if (spec !== undefined && spec.sandbox !== 'danger-full-access' && spec.approval === 'ask') {
++        this.set(session, candidate)
++        return
++      }
++    }
++    setSandboxMode(session, 'read-only')
++    setApprovalPolicy(session, 'ask')
++    session.append('permission/preset', { preset: CUSTOM_PRESET })
++  }
++
+   /** Apply one preset through its durable identity and canonical knob setters. */
+   private apply(session: Session, name: string, setApproval: (policy: ApprovalPolicy) => void): void {
+     const spec = this.resolve(name)
+diff --git a/packages/interaction/permission-presets/tests/permission-presets.spec.ts b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
+index bde5dd39..0e639c0e 100644
+--- a/packages/interaction/permission-presets/tests/permission-presets.spec.ts
++++ b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
+@@ -314,6 +314,31 @@ describe('PermissionPresetService', () => {
+ })
+ 
+ describe('new-session default', () => {
++  it('restores the direct Auto fallback after removal without requiring the integration', async () => {
++    const config = {
++      defaultPreset: 'restricted',
++      presets: { restricted: { sandbox: 'workspace-write', approval: 'never' } },
++    } as const
++    const ctx = await mounted({ config })
++    const auto = await mountAuto(ctx)
++    const source = await freshSession(fixtureCtx, 'auto-before-removal')
++    ctx.permissionPresets.set(source, AUTO_PRESET)
++    ctx.permissionPresets.downgradeFromAuto(source)
++    await auto.dispose()
++
++    const restored = await mounted({ config, bashDefault: 'danger-full-access', approvalDefault: 'never' })
++    const owner = await restored.agents.create({
++      sessionId: brandString<SessionId>('auto-after-removal'), seed: source.snapshotEvents(),
++    })
++    const session = owner.agent.session
++    expect(restored.permissionPresets.current(session)).toBe(CUSTOM_PRESET)
++    expect(session.snapshotEvents().filter(event => event.type === 'sandbox/mode').at(-1)?.data)
++      .toEqual({ mode: 'read-only' })
++    expect(session.snapshotEvents().filter(event => event.type === 'approval/policy').at(-1)?.data)
++      .toEqual({ policy: 'ask' })
++    await owner.dispose()
++  })
++
+   it('rejects persisted Auto before publication when its integration is absent', async () => {
+     const ctx = await mounted()
+     const source = await freshSession(fixtureCtx, 'auto-source')
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.i18n.yaml b/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.i18n.yaml
+new file mode 100644
+index 00000000..bda1baec
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.i18n.yaml
+@@ -0,0 +1,16 @@
++# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
++# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
++# After editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.md
++/:
++  en: 4e8f34a500b36935
++  zh: 292df2163b38ec76
++/review-the-fallback-for-live-auto-sessions:
++  en: 14f44894a56cbd2d
++  zh: efb9a9084d154b3b
++/review-the-fallback-for-live-auto-sessions/change:
++  en: 2ae49fc12c4b7994
++  zh: 555c3369df7946d2
++/review-the-fallback-for-live-auto-sessions/migration:
++  en: 96e89eee057bec02
++  zh: 574c93fdb536b07b
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.md b/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.md
+new file mode 100644
+index 00000000..c04f7ea1
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "Unloading Auto review switches live Auto sessions to a confined preset with approval prompts."
++---
++
++# Review the fallback for live Auto sessions
++
++English | [中文](guide.zh.md)
++
++## Change
++
++Removing or reloading Auto review while the app runs used to select full access. It now selects a confined preset with `ask` or writes `read-only` and `ask` if none qualifies. In the latter case the Session records `custom` and can reopen without the plugin. App shutdown preserves the selection.
++
++## Migration
++
++1. Review custom presets. The service checks `workspace-write`, `read-only`, then other entries in configuration order.
++2. Reload the plugin with a test session. Verify the sandbox remains confined and the approval policy is `ask`. Select Auto again if needed.
+diff --git a/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.zh.md b/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.zh.md
+new file mode 100644
+index 00000000..99e5a829
+--- /dev/null
++++ b/docs/upgrade-guide/v0.3.0-rc.3/auto-review-unload/guide.zh.md
+@@ -0,0 +1,17 @@
++---
++kind: upgrade-guide
++description: "卸载 Auto 审查时，存活的 Auto 会话改用需要询问的受限预设。"
++---
++
++# 检查存活 Auto 会话的回退策略
++
++[English](guide.md) | 中文
++
++## 变更
++
++应用运行时移除或重载 Auto 审查插件，过去会切换到完全访问。现在会选用审批策略为 `ask` 的受限预设。没有合适的预设时直接写入 `read-only` 和 `ask`，并记录 `custom`，以便在未加载插件时重新打开会话。关闭应用会保留原选择。
++
++## 迁移
++
++1. 检查自定义预设。服务先检查 `workspace-write`、`read-only`，再按配置顺序检查其余预设。
++2. 使用测试会话重载插件，确认沙箱仍受限且审批策略为 `ask`。如有需要，重新选择 Auto。
+diff --git a/packages/extensions/cordis-host-runner/src/api-catalog.ts b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+index 1496531..e94653d 100644
+--- a/packages/extensions/cordis-host-runner/src/api-catalog.ts
++++ b/packages/extensions/cordis-host-runner/src/api-catalog.ts
+@@ -3697,6 +3697,11 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+         description: 'Record a changed preset, then update each changed knob through its own setter. Selecting the effective preset again appends nothing.',
+         parameters: [{ name: 'session', description: 'the session the switch belongs to.' }, { name: 'name', description: 'the preset to switch to; unknown names throw.' }],
+       },
++      {
++        signature: 'downgradeFromAuto(session: Session): void',
++        description: 'Fail-closed fallback for a live Session leaving AUTO_PRESET when the Auto review integration unloads. Prefers `workspace-write`, then `read-only`, then any other confined preset with `ask`. All candidates must satisfy both conditions. Otherwise write `read-only` + `ask` directly.',
++        parameters: [{ name: 'session', description: 'the live session leaving Auto mode.' }],
++      },
+     ],
+   },
+   {

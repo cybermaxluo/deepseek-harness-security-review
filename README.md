@@ -1,14 +1,16 @@
 # DeepSeek Harness 安全边界复核
 
-2026-12-17，我在 DeepSeek Harness（DSH）`v0.3.0-rc.3`（`d87fa15e`）上做了一次本地安全复核。起点是一个普通的 `workspace-write` 会话：它可以写工作区，却写不了 `$DSH_HOME`。但同一进程仍然能读 `$DSH_HOME/.credentials.yaml`，也能访问 `127.0.0.1`。
+[中文](README.md) | [English](README.en.md)
 
-继续沿这条线，可以读到 `client-connection/browser-session` 的 32 字节 HMAC 签发密钥，用随机 nonce 造一枚此前不存在的 `v1` Cookie，再以 `principal.kind = owner` 的身份调用 Owner-only 的只读 RPC。无 Cookie 与错误签名都是 `401`，伪造 Cookie 得到 `200`。
+这些问题是学 DSH 架构时碰上的。我在整理[《DeepSeek Harness 架构学习文档》](https://cybermaxluo.github.io/deepseek-harness-course/)第 6 章时，想先弄清楚 `workspace-write` 到底把边界画在哪。读了 `seatbeltProfileArgs()` 的规则，又在一次性 `DSH_HOME` 里跑了一遍：写 `$DSH_HOME` 确实被拒，但 `.credentials.yaml` 还能读，`127.0.0.1` 也能连。
 
-这里记录了这次复核的五条风险路径、可重复的 PoC、真实终端与浏览器窗口截图，以及针对同一基线的 v6 修复补丁。五条路径的严重度是课程风险表中的建议分级，不是厂商的正式评级。
+接下来翻 `browser-auth.ts` 时看到了那个 32 字节的 HMAC key。我拿它和一个随机 nonce 签了一枚此前不存在的 `v1` Cookie，服务端把它当成新的 owner 登录接了进来。无 Cookie 和错误签名都是 401，这枚 Cookie 换到的是 200。到这里，一条从受限沙箱到 Owner-only 只读 RPC 的链路就完整了。
+
+我把这条线和另外四处一起放进了这个仓库：五条路径的复现、原始输出、终端和浏览器截图，以及后来写出来并在同一基线上验证过的 v6 补丁。严重度沿用课程风险表的建议分级，不是厂商的正式评级。
 
 官方沟通帖：[DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)（2026-12-18，General）。
 
-配套课程：[DeepSeek Harness 架构学习文档](https://cybermaxluo.github.io/deepseek-harness-course/)（[源码仓库](https://github.com/cybermaxluo/deepseek-harness-course)）。
+课程的开源仓库：[cybermaxluo/deepseek-harness-course](https://github.com/cybermaxluo/deepseek-harness-course)。
 
 ## 五个问题
 

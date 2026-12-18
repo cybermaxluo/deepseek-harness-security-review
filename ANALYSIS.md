@@ -8,7 +8,7 @@
 | 验证性质 | 同用户、本地隔离环境中的非破坏性动态复核 |
 | 披露状态 | 已公开并提交 [官方 Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)；时间线见 [DISCLOSURE.md](DISCLOSURE.md) |
 
-这篇稿子的原始研究文档，是同目录的 [`SECURITY-REPORT.md`](SECURITY-REPORT.md)：源码行号、原始命令、JSON、测试日志和每条的验证边界都在那里。下面按阅读顺序重讲一遍，从一个 `workspace-write` 会话能碰到的东西说起。
+这篇文章来自我在学 DSH 架构时写的[《DeepSeek Harness 架构学习文档》](https://cybermaxluo.github.io/deepseek-harness-course/)第 6 章。更细的源码行号、原始命令、JSON、测试日志和每条的验证边界在同目录的 [`SECURITY-REPORT.md`](SECURITY-REPORT.md)。下面按阅读顺序重讲一遍，从一个 `workspace-write` 会话能碰到的东西说起。
 
 ## 摘要
 

@@ -4,7 +4,7 @@
 
 I noticed the gap while writing my own [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/): the `workspace-write` sandbox limits file writes, but leaves file reads and local networking open. Following that lead through the permission and auth code, then testing it in a few disposable environments, turned up five boundary issues.
 
-This repository collects the material from that review: reproductions for all five paths, raw output, terminal and browser screenshots, and the v6 patch set I later wrote. One path goes from a key in the credential file to an owner-only read RPC; the others concern approval, lifecycle and revocation.
+Here you'll find reproductions for all five paths, raw output, terminal and browser screenshots, and the v6 patch set I later wrote. One path goes from a key in the credential file to an owner-only read RPC; the others concern approval, lifecycle and revocation.
 
 Severity values follow the suggested levels in the course's risk table; they are not official ratings.
 

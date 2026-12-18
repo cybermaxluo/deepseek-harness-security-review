@@ -2,11 +2,11 @@
 
 [中文](README.md) | [English](README.en.md)
 
-In December 2026, while writing chapter 6 of the [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/), I checked the `workspace-write` sandbox model against both its source and its actual behavior. Following the same-user trust boundary from there led to five reproducible boundary issues.
+In December 2026, while writing the security chapter of the [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/), I came across the `workspace-write` sandbox boundary: it only limits file writes, not reads or local networking. I followed the related permission paths in the same-user setting and confirmed five reproducible issues.
 
-None of these are remote attacks. The precondition is that an attacker can already run commands in a same-user sandbox process. In that setting, what do the sandbox, approval flow and revocation logic still protect? DSH-P2 goes furthest: it starts at a credential file and ends at an owner-only read RPC. Three others sit in plugin approval, auto-review cleanup and CUA revocation.
+None of these is a remote unauthenticated vulnerability. The attacker first needs to run commands in a same-user sandbox process; DSH-P2 also needs the DSH data directory to be readable. DSH-P2 has the most direct impact: starting from a credential file, it reaches an RPC that only the owner may call. The other three sit in plugin approval, auto-review unload cleanup and CUA revocation.
 
-All checks ran in local isolated environments. No real credentials, API keys or desktop input were used. Severity values follow the suggested levels in the course's risk table; they are not official ratings.
+Checks ran in isolated environments. No real credentials, API keys or desktop input were used. Severity values follow the suggested levels in the course's risk table; they are not official ratings.
 
 Official discussion: [DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987) (2026-12-18, General).
 
@@ -22,11 +22,11 @@ Course repository: [cybermaxluo/deepseek-harness-course](https://github.com/cybe
 | [DSH-P4](src/DSH-P4.md) | `auto-review` live-root cleanup writes `danger-full-access` / `never` into the session | Integration level |
 | [DSH-P5](src/DSH-P5.md) | CUA `revoke()` leaves active handles running; typed text enters `operation-prepare` | Component level |
 
-Only P2 goes from reading a real credential file to an actual HTTP 200. P1 is the prerequisite that exposes the key. P3, P4 and P5 sit in approval, lifecycle and revocation logic respectively; they do not complete an end-to-end exploit chain from a sandbox command to a malicious action. All checks used a disposable `DSH_HOME`, a disposable workspace and loopback ports on `127.0.0.1`.
+Only P2 goes from reading a real credential file to an actual HTTP 200. P1 is the prerequisite that exposes the key. P3, P4 and P5 sit in approval, lifecycle and revocation logic respectively; they do not complete an end-to-end exploit chain from a sandbox command to a malicious action.
 
 ## Where to read
 
-- [ANALYSIS.md](ANALYSIS.md) — the long-form account, starting from the source.
+- [ANALYSIS.md](ANALYSIS.md) — the full review, starting from the source.
 - [SECURITY-REPORT.md](SECURITY-REPORT.md) — combined technical report with source lines, commands, raw output and limits.
 - [src/](src/) — one report per finding.
 - [PATCHES.md](PATCHES.md) — how to apply, verify and roll back the v6 patches.
@@ -45,11 +45,11 @@ git apply --check --whitespace=error-all ../deepseek-harness-security-review/pat
 git apply --whitespace=error-all ../deepseek-harness-security-review/patches/*.patch
 ```
 
-Then run `pnpm install --frozen-lockfile && pnpm run build:artifacts`. See [PATCHES.md](PATCHES.md) for prerequisites, test commands and rollback; [patches/README.md](patches/README.md) lists what each patch changes. My independent verification is in [patches/INDEPENDENT-VERIFICATION-2026-12-18.md](patches/INDEPENDENT-VERIFICATION-2026-12-18.md).
+Then run `pnpm install --frozen-lockfile && pnpm run build:artifacts`. See [PATCHES.md](PATCHES.md) for prerequisites, test commands and rollback; [patches/README.md](patches/README.md) lists what each patch changes. I ran the typecheck, repo-wide lint, build gates, affected tests and macOS Seatbelt e2e myself. Results and gaps are in [patches/INDEPENDENT-VERIFICATION-2026-12-18.md](patches/INDEPENDENT-VERIFICATION-2026-12-18.md).
 
 ## Threat model and verification scope
 
-This review covers a same-user local attack only, not an unauthenticated remote entry point. P1 uses the same Seatbelt rule as production but not a complete agent call path. P2 calls only a read-only endpoint. P3–P5 use repository test fixtures.
+The scope is limited to a same-user, local isolated environment; no unauthenticated remote entry point is included. P1 uses the same Seatbelt rule as production but not a complete agent call path. P2 calls only a read-only endpoint. P3–P5 use repository test fixtures.
 
 This is not a DeepSeek project. At `d87fa15e` the upstream repository had no `SECURITY.md`, and its Issues were disabled. README and CONTRIBUTING direct bug reports to GitHub Discussions.
 

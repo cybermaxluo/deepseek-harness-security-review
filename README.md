@@ -8,6 +8,8 @@
 
 官方沟通帖：[DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)（2026-12-18，General）。
 
+配套课程：[DeepSeek Harness 架构学习文档](https://cybermaxluo.github.io/deepseek-harness-course/)（[源码仓库](https://github.com/cybermaxluo/deepseek-harness-course)）。
+
 ## 五个问题
 
 | 编号 | 问题 | 原始验证 |

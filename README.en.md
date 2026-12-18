@@ -2,13 +2,13 @@
 
 [中文](README.md) | [English](README.en.md)
 
-In December 2026, while writing the security chapter of the [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/), I came across the `workspace-write` sandbox boundary: it only limits file writes, not reads or local networking. I followed the related permission paths in the same-user setting and confirmed five reproducible issues.
+While studying the DeepSeek Harness architecture, I noticed that the `workspace-write` sandbox only restricts file writes. Processes inside the sandbox can still read files and reach local services. Looking into that boundary led me to five reproducible issues.
 
-None of these is a remote unauthenticated vulnerability. The attacker first needs to run commands in a same-user sandbox process; DSH-P2 also needs the DSH data directory to be readable. DSH-P2 has the most direct impact: starting from a credential file, it reaches an RPC that only the owner may call. The other three sit in plugin approval, auto-review unload cleanup and CUA revocation.
+The review assumes that an attacker can already run commands inside the sandbox under the same user account. DSH-P2 has the most direct impact. If the attacker can also read the DSH data directory, they can use the credentials there to make a read-only RPC call that requires the Owner role. Other findings involve areas such as plugin approval, cleanup when auto-review is uninstalled, and CUA authorization revocation.
 
-Checks ran in isolated environments. No real credentials, API keys or desktop input were used. Severity values follow the suggested levels in the course's risk table; they are not official ratings.
+The course covers these findings in [Chapter 12 of the DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/#ch12).
 
-Official discussion: [DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987) (2026-12-18, General).
+See [DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987) for the upstream discussion (2026-12-18, General).
 
 Course repository: [cybermaxluo/deepseek-harness-course](https://github.com/cybermaxluo/deepseek-harness-course).
 
@@ -22,7 +22,7 @@ Course repository: [cybermaxluo/deepseek-harness-course](https://github.com/cybe
 | [DSH-P4](src/DSH-P4.md) | `auto-review` live-root cleanup writes `danger-full-access` / `never` into the session | Integration level |
 | [DSH-P5](src/DSH-P5.md) | CUA `revoke()` leaves active handles running; typed text enters `operation-prepare` | Component level |
 
-Only P2 goes from reading a real credential file to an actual HTTP 200. P1 is the prerequisite that exposes the key. P3, P4 and P5 sit in approval, lifecycle and revocation logic respectively; they do not complete an end-to-end exploit chain from a sandbox command to a malicious action.
+The P2 check called a read-only Owner RPC in an isolated instance and received HTTP 200. P1 verifies the sandbox's read boundary that P2 depends on. P3–P5 were checked at the levels shown in the table.
 
 ## Where to read
 
@@ -32,7 +32,7 @@ Only P2 goes from reading a real credential file to an actual HTTP 200. P1 is th
 - [PATCHES.md](PATCHES.md) — how to apply, verify and roll back the v6 patches.
 - [DISCLOSURE.md](DISCLOSURE.md) — disclosure timeline and current status.
 
-The detailed reports, analysis and patch guide are currently written in Chinese. This file and the main README are the English entry points.
+This README provides the English overview. The detailed reports, analysis, and patch guide are written in Chinese.
 
 ## Candidate fixes
 

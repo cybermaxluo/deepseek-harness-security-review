@@ -2,13 +2,13 @@
 
 [中文](README.md) | [English](README.en.md)
 
-2026 年 12 月，我在为[《DeepSeek Harness 架构学习文档》](https://cybermaxluo.github.io/deepseek-harness-course/)写第 6 章安全设计时，翻到了 `workspace-write` 沙箱的边界：它只限制文件写入，没有覆盖读取和本地网络。围绕这一点，我检查了同一用户下相关的权限路径，一共确认了五个可复现的问题。
+学习 DeepSeek Harness 的架构设计时，我注意到 `workspace-write` 沙箱只限制文件写入。沙箱里的进程仍然能读文件、访问本机服务。我顺着这个权限边界往下查，确认了 5 个可以复现的问题。
 
-这些问题都不是远程未认证漏洞。攻击者要先能在同一用户的沙箱进程里执行命令；DSH-P2 还要求能读到 DSH 的数据目录。影响最直接的是 DSH-P2：从读凭据文件开始，可以走到调用只有 Owner 能使用的只读 RPC。其余三条分别位于插件审批、auto-review 卸载清理和 CUA 授权撤销。
+这次复核针对的是攻击者已经能以同一用户的身份在沙箱里跑命令的场景。影响最直接的是 DSH-P2。如果还能读到 DSH 的数据目录，就能用里面的凭据调用只有 Owner 才能用的只读 RPC。其他问题涉及插件审批、卸载 auto-review 时的清理、撤销 CUA 授权等环节。
 
-验证在隔离环境中完成，没有使用真实凭据、真实 API Key，也没有向真实桌面发送输入。文中的严重度采用课程风险表的建议分级，不是厂商的结论。
+课程中的相关内容见[《DeepSeek Harness 架构学习文档》第 12 章](https://cybermaxluo.github.io/deepseek-harness-course/#ch12)。
 
-官方讨论帖：[DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)（2026-12-18，General）。
+上游讨论见 [DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)（2026-12-18，General）。
 
 课程的开源仓库：[cybermaxluo/deepseek-harness-course](https://github.com/cybermaxluo/deepseek-harness-course)。
 
@@ -22,7 +22,7 @@
 | [DSH-P4](src/DSH-P4.md) | `auto-review` 活跃根清理把会话写成 `danger-full-access` / `never` | 集成测试级 |
 | [DSH-P5](src/DSH-P5.md) | CUA `revoke()` 不中止当前活跃句柄；输入原文进入 `operation-prepare` | 组件级 |
 
-只有 P2 从读取真实凭据一路走到了 HTTP 200；P1 是它读到密钥的前提。P3、P4、P5 分别涉及审批、生命周期和授权撤销，都没有再往下做到从沙箱命令到恶意操作的端到端攻击。
+P2 在隔离实例中实际调用了只读 Owner RPC，并收到了 HTTP 200。P1 验证的是这条路径依赖的沙箱读取边界。P3–P5 的验证止于表中各自的层级。
 
 ## 阅读顺序
 

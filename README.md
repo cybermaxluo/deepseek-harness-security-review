@@ -2,17 +2,17 @@
 
 [中文](README.md) | [English](README.en.md)
 
-我在写[《DeepSeek Harness 架构学习文档》](https://cybermaxluo.github.io/deepseek-harness-course/)时，注意到 `workspace-write` 沙箱只限制了文件写入，读取和本地网络并不在这条限制里。顺着这一点继续看权限和认证代码，我在几个临时环境里做了验证，找到了五处安全边界问题。
+2026 年 12 月，我在写[《DeepSeek Harness 架构学习文档》](https://cybermaxluo.github.io/deepseek-harness-course/)第 6 章时，对 `workspace-write` 沙箱的权限模型做了一次源码与行为核对。沿着同用户下的信任边界继续检查，最后确认了五个可复现的安全边界问题。
 
-这个仓库里有五条路径的复现、原始输出、终端和浏览器窗口截图，还有我后来写的 v6 修复补丁。其中一条可以从凭据文件里的密钥走到 Owner-only 的只读 RPC，另外几条分别落在审批、生命周期和授权撤销上。
+复核的威胁模型是同用户本地攻击：假设模型驱动的工具调用已经在一个受限会话里执行，再看沙箱、审批和授权撤销还能守住什么。五条路径里，DSH-P2 从读取凭据文件走到 Owner-only 的只读 RPC；DSH-P3 至 DSH-P5 分别落在插件审批、生命周期和授权撤销上。
 
-文中的严重级别沿用课程风险表的建议分级，不是厂商的正式结论。
+所有验证都在本地隔离环境中进行。没有使用真实凭据、真实 API Key，也没有向真实桌面发送输入。文中的严重级别沿用课程风险表的建议分级，不是厂商的正式结论。
 
 官方讨论帖：[DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987)（2026-12-18，General）。
 
 课程的开源仓库：[cybermaxluo/deepseek-harness-course](https://github.com/cybermaxluo/deepseek-harness-course)。
 
-## 五个问题
+## 五个发现
 
 | 编号 | 问题 | 验证层级 |
 |---|---|---|
@@ -22,7 +22,7 @@
 | [DSH-P4](src/DSH-P4.md) | `auto-review` 活跃根清理把会话写成 `danger-full-access` / `never` | 集成测试级 |
 | [DSH-P5](src/DSH-P5.md) | CUA `revoke()` 不中止当前活跃句柄；输入原文进入 `operation-prepare` | 组件级 |
 
-只有 P2 从读取真实凭据一路走到了 HTTP 200；P1 是它读到密钥的前提。P3、P4、P5 分别涉及审批、生命周期和授权撤销，都没有再往下做到从沙箱命令到恶意操作的端到端攻击。动态验证都使用一次性 `DSH_HOME`、一次性 workspace 和 `127.0.0.1` 回环端口。
+只有 P2 从读取真实凭据一路走到了 HTTP 200；P1 是它读到密钥的前提。P3、P4、P5 分别涉及审批、生命周期和授权撤销，都没有再往下做到从沙箱命令到恶意操作的端到端攻击。
 
 ## 阅读顺序
 
@@ -32,7 +32,7 @@
 - [PATCHES.md](PATCHES.md)：v6 补丁的应用、复验和回滚步骤。
 - [DISCLOSURE.md](DISCLOSURE.md)：披露时间线与当前状态。
 
-## 修复补丁
+## 候选修复
 
 [patches/](patches/) 里有五份可独立应用到 `d87fa15e` 的 v6 补丁，包含代码、测试与配套文档。它们只是在本地验证过的候选修复，**不是**上游已经接受的修改。
 
@@ -47,9 +47,9 @@ git apply --whitespace=error-all ../deepseek-harness-security-review/patches/*.p
 
 我这轮跑了 typecheck、全仓 lint、构建门禁、受影响测试和 macOS Seatbelt e2e；结果和没跑的项目都记在 [patches/INDEPENDENT-VERIFICATION-2026-12-18.md](patches/INDEPENDENT-VERIFICATION-2026-12-18.md)。
 
-## 范围与限制
+## 威胁模型与检查边界
 
-这是同用户、本地隔离环境中的复核，不是远程未认证攻击。P1 使用与生产相同的 Seatbelt 规则，但没有走完整 Agent 工具调用链；P2 只调用了只读端点；P3–P5 使用仓库测试夹具。没有使用真实用户凭据、真实 API Key，也没有向真实桌面发送输入。
+这是同用户、本地隔离环境中的复核，不涉及远程未认证入口。P1 使用与生产相同的 Seatbelt 规则，但没有走完整 Agent 工具调用链；P2 只调用了只读端点；P3–P5 使用仓库测试夹具。
 
 这不是 DeepSeek 官方项目。上游仓库在 `d87fa15e` 时没有 `SECURITY.md`，README 和 CONTRIBUTING 都写明 bug 通过 GitHub Discussions 提交。
 

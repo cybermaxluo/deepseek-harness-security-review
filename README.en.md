@@ -2,17 +2,17 @@
 
 [中文](README.md) | [English](README.en.md)
 
-I noticed the gap while writing my own [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/): the `workspace-write` sandbox limits file writes, but leaves file reads and local networking open. Following that lead through the permission and auth code, then testing it in a few disposable environments, turned up five boundary issues.
+In December 2026, while writing chapter 6 of the [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/), I checked the `workspace-write` sandbox model against both its source and its actual behavior. Following the same-user trust boundary from there led to five reproducible boundary issues.
 
-Here you'll find reproductions for all five paths, raw output, terminal and browser screenshots, and the v6 patch set I later wrote. One path goes from a key in the credential file to an owner-only read RPC; the others concern approval, lifecycle and revocation.
+The threat model is a same-user local attacker: the agent's tool calls already run inside a confined session, and the question is what the sandbox, approval flow and revocation logic still protect. DSH-P2 goes from reading credential material to an owner-only read RPC. DSH-P3 through DSH-P5 concern plugin approval, session lifecycle and revocation.
 
-Severity values follow the suggested levels in the course's risk table; they are not official ratings.
+All checks ran in local isolated environments. No real credentials, API keys or desktop input were used. Severity values follow the suggested levels in the course's risk table; they are not official ratings.
 
 Official discussion: [DeepSeek Harness Discussions #15987](https://github.com/deepseek-ai/deepseek-harness/discussions/15987) (2026-12-18, General).
 
 Course repository: [cybermaxluo/deepseek-harness-course](https://github.com/cybermaxluo/deepseek-harness-course).
 
-## The five findings
+## Findings
 
 | ID | Finding | Evidence level |
 |---|---|---|
@@ -47,9 +47,9 @@ git apply --whitespace=error-all ../deepseek-harness-security-review/patches/*.p
 
 Then run `pnpm install --frozen-lockfile && pnpm run build:artifacts`. See [PATCHES.md](PATCHES.md) for prerequisites, test commands and rollback; [patches/README.md](patches/README.md) lists what each patch changes. My independent verification is in [patches/INDEPENDENT-VERIFICATION-2026-12-18.md](patches/INDEPENDENT-VERIFICATION-2026-12-18.md).
 
-## Scope and limits
+## Threat model and verification scope
 
-This is a same-user, local review. It is not an unauthenticated remote attack. P1 uses the same Seatbelt rule as production but not a complete agent call path. P2 calls only a read-only endpoint. P3–P5 use repository test fixtures. No real user credentials, real API keys or real desktop input were used.
+This review covers a same-user local attack only, not an unauthenticated remote entry point. P1 uses the same Seatbelt rule as production but not a complete agent call path. P2 calls only a read-only endpoint. P3–P5 use repository test fixtures.
 
 This is not a DeepSeek project. At `d87fa15e` the upstream repository had no `SECURITY.md`, and its Issues were disabled. README and CONTRIBUTING direct bug reports to GitHub Discussions.
 

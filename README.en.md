@@ -4,7 +4,7 @@
 
 In December 2026, while writing chapter 6 of the [DeepSeek Harness Architecture Learning Document](https://cybermaxluo.github.io/deepseek-harness-course/), I checked the `workspace-write` sandbox model against both its source and its actual behavior. Following the same-user trust boundary from there led to five reproducible boundary issues.
 
-The threat model is a same-user local attacker: the agent's tool calls already run inside a confined session, and the question is what the sandbox, approval flow and revocation logic still protect. DSH-P2 goes from reading credential material to an owner-only read RPC. DSH-P3 through DSH-P5 concern plugin approval, session lifecycle and revocation.
+None of these are remote attacks. The precondition is that an attacker can already run commands in a same-user sandbox process. In that setting, what do the sandbox, approval flow and revocation logic still protect? DSH-P2 goes furthest: it starts at a credential file and ends at an owner-only read RPC. Three others sit in plugin approval, auto-review cleanup and CUA revocation.
 
 All checks ran in local isolated environments. No real credentials, API keys or desktop input were used. Severity values follow the suggested levels in the course's risk table; they are not official ratings.
 
